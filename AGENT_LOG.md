@@ -36,3 +36,9 @@ Copy this outline for each entry:
 - **Agent produced:** Claude Opus 5.5 worked on branch `claude-final-polish`, started from `review-fixes`. It fixed touch selection on the map, tile-failure cleanup, and Q10 phone labels. It then refined the layout, controls, loading state, and dark map, and added filter tags, key-number comparisons, a quarterly city trend, extra table columns, and a filtered CSV download.
 - **Problems found in testing:** On an emulated phone, ten cities needed three taps, and a quick second tap was read as a double-click zoom. An uncaught Leaflet error appeared when every map tile failed. In Claude's own first draft of the two-handle slider, the handles could not be pulled left after meeting; a drag test caught it. The planned 2024 versus 2023 comparison was dropped because recorded sales begin on March 27, 2023.
 - **Checked:** Compared Q1–Q10 in headless Chrome with separate pandas calculations, including every Q7 and Q9 option, 162 Q8 ranges, and 277 Q10 settings. Tested all 18 cities with emulated touch, partial and total tile failure, tooltips, the one-click reset, a shared link, slider dragging and keyboard use, the quarterly values, and the downloaded CSV against the source. Checked 320, 390, 768, 1024, and 1440 pixel widths in both themes. No physical phone or other browser was tested. The data files, `analysis.mjs`, and P2 were not changed.
+
+## 2026-12-15: Rewrite P2 from Morris's answers
+
+- **Asked:** “1. chat gpt claude 2. 針對這個問題你可以幫我回覆嗎？ 3. 我自己檢查了網站頁面以及功能，另外提供美化排版上得建議 4. 我偏好透過AI協作處理，因為能夠精準處理問題並且效率高，在debug上也能處理”
+- **Agent produced:** Claude rewrote P2 from these answers. The mistake described is the Reset filters problem recorded in the review.
+- **Checked or changed:** Removed the old statement that Codex built Part 1, because pull request #1 shows GitHub Copilot. Confirmed the length is between 150 and 300 words.
