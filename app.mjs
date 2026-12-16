@@ -40,10 +40,10 @@ function detail(headers, rows) {
   return "<details><summary>View exact values</summary>" + table(headers, rows) + "</details>";
 }
 
-function chart(title, axis, rows, { kind = "bars", format = num, highlighted = [], other, count = false } = {}) {
+function chart(title, axis, rows, { kind = "bars", format = num, highlighted = [], other, count = false, key = "" } = {}) {
   const active = new Set(highlighted.map(row => row.label));
   if (!rows.some(row => Number.isFinite(row.value))) {
-    return "<figure><h4>" + title + "</h4><p>" + noSales + "</p></figure>";
+    return "<figure><figcaption>" + title + "</figcaption><p>" + noSales + "</p></figure>";
   }
   const limit = Math.max(1e-9, ...rows.map(row => Math.abs(row.value || 0)), ...rows.map(row => Math.abs(other?.(row) || 0)));
   const ticks = kind === "delta" ? [-limit,0,limit] : [0,limit/2,limit];
@@ -70,7 +70,7 @@ function chart(title, axis, rows, { kind = "bars", format = num, highlighted = [
       escape(row.label) + '</span><span aria-hidden="true" class="chart-track ' + kind + '">' + marks +
       '</span><span class="chart-value">' + caption + unit + "</span></div>";
   }).join("");
-  return "<figure><h4>" + title + '</h4><p class="axis">' + axis + "</p>" + scale + track + "</figure>";
+  return '<figure class="rows ' + kind + '"><figcaption>' + title + '</figcaption><p class="axis">' + axis + "</p>" + key + scale + track + "</figure>";
 }
 
 function niceTop(value, divisions = 4) {
@@ -81,8 +81,8 @@ function niceTop(value, divisions = 4) {
 }
 
 function histogram(title, axis, values, buckets, marker = null) {
-  const opening = '<figure class="histogram"><h4>' + escape(title) +
-    '</h4><p class="axis">Horizontal: ' + escape(axis) + ' · Vertical: number of sales</p>';
+  const opening = '<figure class="histogram"><figcaption>' + escape(title) +
+    '</figcaption><p class="axis">Horizontal: ' + escape(axis) + ' · Vertical: number of sales</p>';
   if (!values.length) return opening + "<p>" + noSales + "</p></figure>";
   const counts = Array(buckets.size).fill(0);
   for (const value of values) counts[buckets.index(value)]++;
@@ -134,7 +134,7 @@ function lineChart(title, rows, highlighted) {
     '%" ' + tip(row.label + ": " + quantity(row.value,"sale")) + "></button>").join("");
   const ticks = [top,top / 2,0].map(value => "<span>" + num(value) + "</span>").join("");
   const monthLabels = rows.map(row => "<span>" + row.label.slice(0,3) + "</span>").join("");
-  return "<figure><h4>" + title + '</h4><p class="axis">Horizontal: closing month · Vertical: sales</p>' +
+  return "<figure><figcaption>" + title + '</figcaption><p class="axis">Horizontal: closing month · Vertical: sales</p>' +
     '<div class="monthly"><div class="hist-y" aria-hidden="true">' + ticks + '</div><div class="monthly-body">' +
     '<div class="monthly-track"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
     '<polyline points="' + points + '"></polyline></svg>' + markers + '</div><div class="month-labels">' +
@@ -147,18 +147,18 @@ function rankChart(rows) {
   const shifted = rows.filter(row => row.raw !== row.valid);
   const labelsFor = key => Array.from({length:last},(_,index) => {
     const rank = index + 1;
-    const names = shifted.filter(row => row[key] === rank).map(row => row.label.split(",")[0]);
-    return '<span style="top:' + y(rank) + '%">' + rank + (names.length ? " " + escape(list.format(names)) : "") + "</span>";
+    const here = rows.filter(row => row[key] === rank);
+    return '<span class="' + (here.some(row => shifted.includes(row)) ? "changed" : "") + '" style="top:' + y(rank) + '%">' + rank + " " +
+      escape(list.format(here.map(row => row.label.split(",")[0]))) + "</span>";
   }).join("");
   const lines = rows.toSorted((a,b) => Number(a.raw !== a.valid) - Number(b.raw !== b.valid)).map(row => {
     const ends = 'x1="0" x2="100" y1="' + y(row.raw) + '" y2="' + y(row.valid) + '"';
     return '<g role="img" class="' + (row.raw !== row.valid ? "changed" : "") + '" ' +
       tip(row.label + ": " + row.raw + " → " + row.valid) + '><line class="hit" ' + ends + '></line><line ' + ends + "></line></g>";
   }).join("");
-  return '<figure><h4>' + quantity(shifted.length,"city").replace("citys","cities") + (shifted.length === 1 ? " changes" : " change") +
-    ' rank under the price rule</h4><p class="axis">Vertical: city rank by mean sale price (1 is highest) · Horizontal: price scope</p>' +
-    legend([["neutral","Same rank"],["accent","Changed rank"]]) +
-    '<div class="rank-headings"><strong>All sales</strong><strong>Valid prices</strong></div><div class="rank-grid">' +
+  return '<figure><figcaption>City ranks by mean sale price</figcaption><p class="axis">Vertical: city rank by mean sale price (1 is highest) · Horizontal: price scope</p>' +
+    legend([["neutral-rank","Same rank"],["accent","Changed rank"]]) +
+    '<div class="rank-headings"><strong>All sales</strong><span></span><strong>Valid prices</strong></div><div class="rank-grid">' +
     '<div class="rank-labels left">' + labelsFor("raw") + '</div><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Rank changes">' +
     lines + '</svg><div class="rank-labels">' + labelsFor("valid") + "</div></div></figure>";
 }
@@ -176,25 +176,35 @@ const titles = [
   "How close to campus can you buy within your budget?",
 ];
 
+const questionGroups = [
+  ["Prices",1,4],
+  ["Speed and taxes",5,6],
+  ["Try your own settings",7,10],
+];
+
 function questionScaffold() {
   $("#question-links").innerHTML = titles.map((_, i) => '<a href="#q' + (i+1) + '">Q' + (i+1) + "</a>").join("");
-  $("#question-list").innerHTML = titles.map((title, i) => {
-    const id = "q" + (i+1);
-    return '<article class="panel question" id="' + id + '"><h3>' + id.toUpperCase() + ". " + title +
-      '</h3><div id="' + id + '-controls" class="controls"></div><div id="' + id + '-output" aria-live="polite"></div></article>';
-  }).join("");
+  $("#question-list").innerHTML = questionGroups.map(([name,first,last]) =>
+    '<section class="question-group"><h3>' + name + "</h3>" + titles.slice(first - 1,last).map((title,index) => {
+      const id = "q" + (first + index);
+      return '<article class="question" id="' + id + '"><h4><span class="question-number">' + id.toUpperCase() + ".</span> " + title +
+        '</h4><div id="' + id + '-controls" class="controls"></div><div id="' + id + '-output" class="question-output" aria-live="polite"></div></article>';
+    }).join("") + "</section>").join("");
 }
 
-function writeQuestion(id, answer, plot, exact = "") {
-  $(id + "-output").innerHTML = '<p class="answer">' + escape(answer) + "</p>" + plot + exact;
+// Each headline repeats figures from the written answer, so screen readers skip it.
+function writeQuestion(id, answer, plot, exact = "", headline = []) {
+  $(id + "-output").innerHTML = '<div class="question-answer">' + (headline.length ? '<div class="headline" aria-hidden="true">' +
+    headline.map(([value,label]) => "<p><strong>" + escape(value) + "</strong><span>" + escape(label) + "</span></p>").join("") + "</div>" : "") +
+    '<p class="answer">' + escape(answer) + '</p></div><div class="question-plot">' + plot + exact + "</div>";
 }
 
 function writeFixed() {
   const { q1, q2, q3, q4, q5, q6 } = fixed;
   const costly = extremes(q1);
   writeQuestion("#q1", labels(costly) + " had the highest median sale price at " + usd(costly[0].value) + ".",
-    chart(escape(labels(costly)) + (costly.length > 1 ? " have" : " has") + " the highest median sale price", "Vertical: city · Horizontal: median sale price (USD)", q1.toSorted((a,b) => b.value-a.value),
-      { format:usd, highlighted:costly }));
+    chart("Median sale price by city", "Vertical: city · Horizontal: median sale price (USD)", q1.toSorted((a,b) => b.value-a.value),
+      { format:usd, highlighted:costly }),"",[[usd(costly[0].value),labels(costly)]]);
   const gap = extremes(q2);
   const largest = gap[0];
   const explanation = gap.map(row => {
@@ -208,34 +218,40 @@ function writeFixed() {
   }).join(" ");
   writeQuestion("#q2", labels(gap) + " had the largest mean-to-median gap at " + pct(largest.value) +
     " (mean " + usd(largest.average) + ", median " + usd(largest.middle) + "). " + explanation,
-    legend([["neutral","Mean"],["secondary","Median"],["accent","Largest gap city’s mean"]]) +
-    chart(escape(labels(gap)) + ": mean sale price furthest above the median", "Vertical: city · Horizontal: price (USD) · Upper bar: mean · Lower bar: median", q2.map(row =>
-      ({ ...row, value:row.average })), { kind:"paired", format:usd, highlighted:gap, other:row => row.middle }),
-    detail(["City","Mean","Median","Gap"], q2.map(row => [row.label,usd(row.average),usd(row.middle),pct(row.value)])));
+    chart("Mean and median sale price by city", "Vertical: city · Horizontal: price (USD) · Upper bar: mean · Lower bar: median", q2.map(row =>
+      ({ ...row, value:row.average })), { kind:"paired", format:usd, highlighted:gap, other:row => row.middle,
+        key:legend([["neutral","Mean"],["secondary","Median"],["accent","Largest gap city’s mean"]]) }),
+    detail(["City","Mean","Median","Gap"], q2.map(row => [row.label,usd(row.average),usd(row.middle),pct(row.value)])),
+    [[pct(largest.value),labels(gap) + ", mean above median"]]);
   const changes = q3.filter(row => row.raw !== row.valid);
   const shifts = changes.map(row => row.label + " " + (row.valid < row.raw ? "rose" : "fell") + " " + Math.abs(row.raw-row.valid) +
     (Math.abs(row.raw-row.valid) === 1 ? " place" : " places") + " (" + row.raw + " to " + row.valid + ")");
   writeQuestion("#q3", shifts.length ? shifts.join(". ") + "." : "No cities changed rank.",
     rankChart(q3),
     detail(["City","All sales rank","Valid-price rank","Positions gained"], q3.map(row =>
-      [row.label,num(row.raw),num(row.valid),num(row.raw-row.valid)])));
+      [row.label,num(row.raw),num(row.valid),num(row.raw-row.valid)])),
+    [[num(changes.length),changes.length === 1 ? "city changes rank" : "cities change rank"]]);
   const gain = extremes(q4);
   const decreases = q4.filter(row => row.value < 0);
   writeQuestion("#q4", "Largest increase: " + labels(gain) + " (" + pct(gain[0].value) + "). " +
     (decreases.length ? "Decreases: " + list.format(decreases.map(row => row.label + " (" + pct(row.value) + ")")) + "." : "No campus area declined."),
-    chart(escape(labels(gain)) + " gained the most; " + decreases.length + (decreases.length === 1 ? " area" : " areas") + " declined", "Vertical: campus area · Horizontal: percent change (2024–2025), centered at zero",
+    chart("Change in median sale price by campus area", "Vertical: campus area · Horizontal: percent change (2024–2025), centered at zero",
       q4.toSorted((a,b) => b.value-a.value), { kind:"delta", format:pct, highlighted:[...gain,...decreases] }),
-    detail(["Campus area","2024 median","2025 median","Change"], q4.map(row => [row.label,usd(row.earlier),usd(row.later),pct(row.value)])));
+    detail(["Campus area","2024 median","2025 median","Change"], q4.map(row => [row.label,usd(row.earlier),usd(row.later),pct(row.value)])),
+    [[(gain[0].value > 0 ? "+" : "") + pct(gain[0].value),labels(gain)]]);
   const slow = extremes(q5), fast = extremes(q5,"lowest");
   writeQuestion("#q5", "Slowest: " + labels(slow) + " (" + num(slow[0].value) + " days). Fastest: " + labels(fast) +
-    " (" + num(fast[0].value) + " days).", chart(escape(labels(slow)) + " is slowest; " + (fast.length > 1 ? fast.length + " areas tie for fastest" : escape(labels(fast)) + " is fastest"),
+    " (" + num(fast[0].value) + " days).", chart("Median days on market by campus area",
     "Vertical: campus area · Horizontal: median listing-to-contract days", q5.toSorted((a,b) => a.value-b.value),
-    { kind:"dots", highlighted:[...fast,...slow] }));
+    { kind:"dots", highlighted:[...fast,...slow] }),"",
+    [[quantity(fast[0].value,"day"),fast.length > 1 ? "Fastest, " + fast.length + "-way tie" : "Fastest, " + labels(fast)],
+      [quantity(slow[0].value,"day"),"Slowest, " + labels(slow)]]);
   const highTax = extremes(q6), lowTax = extremes(q6,"lowest");
   writeQuestion("#q6", "Highest: " + labels(highTax) + " (" + pct(highTax[0].value) +
     "). Lowest: " + labels(lowTax) + " (" + pct(lowTax[0].value) + ").",
-    chart(escape(labels(highTax)) + " has the highest tax burden", "Vertical: campus area · Horizontal: total annual taxes ÷ total sale prices",
-      q6.toSorted((a,b) => b.value-a.value), { format:pct, kind:"dots", highlighted:[...highTax,...lowTax] }));
+    chart("Annual property tax burden by campus area", "Vertical: campus area · Horizontal: total annual taxes ÷ total sale prices",
+      q6.toSorted((a,b) => b.value-a.value), { format:pct, kind:"dots", highlighted:[...highTax,...lowTax] }),"",
+    [[pct(highTax[0].value),"Highest, " + labels(highTax)],[pct(lowTax[0].value),"Lowest, " + labels(lowTax)]]);
 }
 
 function control(id, label, markup) {
@@ -274,7 +290,8 @@ function writeDynamic() {
   writeQuestion("#q7", cheap.length ? labels(cheap) + " had the lowest median for homes with " + quantity(beds,"bedroom") + ": " +
     usd(cheap[0].value) + ". " + list.format(cheap.map(row => row.label + " had " + quantity(row.count,"sale"))) + "." : noSales,
     chart("Median price by city for " + quantity(beds,"bedroom"),"Vertical: city · Horizontal: sale price (USD) · Counts in parentheses",
-      prices.toSorted((a,b) => (a.value ?? Infinity)-(b.value ?? Infinity)),{ format:usd,highlighted:cheap,count:true }));
+      prices.toSorted((a,b) => (a.value ?? Infinity)-(b.value ?? Infinity)),{ format:usd,highlighted:cheap,count:true }),"",
+    cheap.length ? [[usd(cheap[0].value),labels(cheap)]] : []);
 
   const low = $("#q8-minimum").valueAsNumber, high = $("#q8-maximum").valueAsNumber;
   const goodRange = Number.isFinite(low) && Number.isFinite(high) && low <= high;
@@ -285,7 +302,8 @@ function writeDynamic() {
     num(quickest[0].value) + " days. " + list.format(quickest.map(row => row.label + " had " + quantity(row.count,"sale") + " with both dates")) + "." : noSales;
   writeQuestion("#q8", timingAnswer, chart("Median days on market within the price range",
     "Vertical: city · Horizontal: listing-to-contract days · Counts in parentheses",
-    timing.toSorted((a,b) => (a.value ?? Infinity)-(b.value ?? Infinity)),{highlighted:quickest,count:true}));
+    timing.toSorted((a,b) => (a.value ?? Infinity)-(b.value ?? Infinity)),{highlighted:quickest,count:true}),"",
+    quickest.length ? [[quantity(quickest[0].value,"day"),labels(quickest)]] : []);
 
   const city = $("#q9-city").value, year = Number($("#q9-year").value);
   const monthly = monthlySales(sales,city,year,months);
@@ -295,7 +313,8 @@ function writeDynamic() {
     (year === coverage.first.year ? '<p class="muted">Recorded sales begin on ' + coverage.first.text + ", so earlier months of " + year + " show zero.</p>" :
       year === coverage.last.year ? '<p class="muted">Recorded sales end on ' + coverage.last.text + ", so later months of " + year + " show zero.</p>" : "") +
     lineChart("Monthly sales in " + escape(city) + ", " + year, monthly, peak[0].value ? peak : []),
-    detail(["Month","Sales"],monthly.map(row => [row.label,num(row.value)])));
+    detail(["Month","Sales"],monthly.map(row => [row.label,num(row.value)])),
+    peak[0].value ? [[labels(peak),quantity(peak[0].value,"sale") + (peak.length > 1 ? " each" : "")]] : []);
 
   const campus = $("#q10-campus").value, budget = $("#q10-budget").valueAsNumber, bedroomsMin = $("#q10-bedrooms").valueAsNumber;
   const validInputs = Number.isFinite(budget) && Number.isFinite(bedroomsMin);
@@ -307,7 +326,8 @@ function writeDynamic() {
       (distance === null ? "unavailable" : miles.format(distance) + " miles") + "." : noSales,
     histogram("Distance to campus", "straight-line miles (0–16, 1-mile bins)", distances,distanceBuckets,distance) +
     (distance === null ? "" : '<p class="axis hist-key"><span></span> Median: ' + miles.format(distance) +
-      " miles · " + quantity(matches.length,"sale") + "</p>"));
+      " miles · " + quantity(matches.length,"sale") + "</p>"),"",
+    distance === null ? [] : [[miles.format(distance) + (distance === 1 ? " mile" : " miles"),"Median of " + quantity(matches.length,"sale")]]);
 }
 
 const filterKeys = ["city","year","beds","basement","minPrice","maxPrice","minDistance","maxDistance"];
@@ -483,7 +503,7 @@ function writeTrend() {
     })};
   });
   const title = "Quarterly median sale price · " + names.map(escape).join(" and ");
-  const open = '<figure class="trend"><h4>' + title + '</h4><p class="axis">Horizontal: closing quarter · Vertical: median sale price (USD)</p>';
+  const open = '<figure class="trend"><figcaption>' + title + '</figcaption><p class="axis">Horizontal: closing quarter · Vertical: median sale price (USD)</p>';
   const values = series.flatMap(item => item.points.map(point => point.value)).filter(Number.isFinite);
   if (!values.length) {
     $("#compare-trend").innerHTML = open + "<p>" + noSales + "</p></figure>";
@@ -764,6 +784,8 @@ function writeInsights() {
       "The two versions answer different business questions: what prices appeared in the source and what prices are typical within the project’s common scope. " +
       "The cutoff is applied before calculating grouped statistics, and every distinct listing remains a separate observation.",
   ];
+  $("#quality-figures").innerHTML = [["Mean",affected.average,localMean],["Median",affected.middle,localMedian]].map(([name,all,valid]) =>
+    "<p><span>" + name + " sale price, " + escape(affected.label) + "</span><strong>" + usd(valid) + "</strong><span>was " + usd(all) + " with all sales</span></p>").join("");
   $("#quality").innerHTML = paragraphs.map(text => "<p>" + escape(text) + "</p>").join("") +
     "<h4>Price scope comparison for " + escape(affected.label) + "</h4>" +
     table(["Price scope","Sales","Mean price","Median price"],[
@@ -841,6 +863,21 @@ function writeHighlights() {
     item.classList.remove("skeleton");
     item.innerHTML = values[index];
   });
+}
+
+function writePriceLine() {
+  const rows = fixed.q1.toSorted((a,b) => a.value - b.value);
+  const step = 100000;
+  const start = Math.floor(rows[0].value / step) * step;
+  const end = Math.ceil(rows.at(-1).value / step) * step;
+  const x = value => (value - start) / (end - start) * 100;
+  $("#price-line").classList.remove("skeleton");
+  $("#price-line").innerHTML = '<figcaption>Median sale price in ' + rows.length + " cities</figcaption>" +
+    '<div class="line-track">' + rows.map((row,index) => {
+      const edge = index === 0 ? " low" : index === rows.length - 1 ? " high" : "";
+      return '<span class="line-city' + edge + '" role="img" style="left:' + x(row.value) + '%" ' + tip(row.label + ": " + usd(row.value)) + ">" +
+        (edge ? "<b>" + escape(row.label.split(",")[0]) + "</b><small>" + usd(row.value) + "</small>" : "") + "</span>";
+    }).join("") + '</div><div class="line-scale" aria-hidden="true"><span>' + usd(start) + "</span><span>" + usd((start + end) / 2) + "</span><span>" + usd(end) + "</span></div>";
 }
 
 function setupEvents() {
@@ -987,6 +1024,7 @@ async function initialize() {
   writeDynamic();
   writeInsights();
   writeHighlights();
+  writePriceLine();
   $("#loading").hidden = true;
   $("#workspace").hidden = false;
   $("#dataset").textContent = num(sales.length) + " recorded sales · " + cities.length + " cities · " + campuses.length + " campus areas";
@@ -1002,4 +1040,5 @@ initialize().catch(error => {
   $("#retry").hidden = false;
   $("#loading").hidden = true;
   $("#highlights").hidden = true;
+  $("#price-line").hidden = true;
 });

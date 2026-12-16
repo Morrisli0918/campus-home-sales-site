@@ -48,3 +48,9 @@ Copy this outline for each entry:
 - **Asked:** “可以請你以一位視覺設計師的身份來看，這個網站有什麼可以優化美化的地方嗎？”
 - **Agent produced:** Claude's full-page review showed the Q3 rank chart covering part of Q4 on desktop. The earlier layout checks had missed it because they tested sideways overflow and label overlap, not charts extending below their cards. Limited the chart row to its intended height.
 - **Checked or changed:** Added a check that no chart extends past its card and ran it from 320 to 1920 pixels in both themes.
+
+## 2026-12-15: Give the questions an editorial layout
+
+- **Asked:** “就這些範例選擇適合我這網站內容的模板去優化美化”
+- **Agent produced:** Claude looked at Minimal Gallery, Httpster, Seesaw, One Page Love, Lapa Ninja, and Saaspo for direction. No template or artwork was copied. Q1-Q10 now sit in three groups, with a large answer beside each chart on wide screens. The unchanged ranks in Q3 are quieter and name every city, Q5 and Q6 use thin guide lines, P1 shows its main figures, and the hero plots the 18 city medians from the data.
+- **Checked or changed:** Moved the Q2 legend below its chart title and tightened the rows after viewing the full page. Repeated the Q1-Q10, feature, and layout checks from 320 to 1920 pixels in both themes.

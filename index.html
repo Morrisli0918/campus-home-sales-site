@@ -38,6 +38,7 @@
         <div><dt>Median days on market</dt><dd class="skeleton"></dd></div>
         <div><dt>Highest city median</dt><dd class="skeleton"></dd></div>
       </dl>
+      <figure id="price-line" class="price-line skeleton"></figure>
     </section>
     <noscript><p>Enable JavaScript to load the dataset and use the charts.</p></noscript>
     <button id="retry" type="button" hidden>Retry loading sales</button>
@@ -107,16 +108,18 @@
       </section>
       <section id="insights" class="major">
         <h2>Insights</h2>
-        <article class="panel">
-          <h3>P1. Extreme prices and city comparisons</h3>
+        <article class="insight">
+          <div><h3>P1. Extreme prices and city comparisons</h3><div id="quality-figures" class="headline"></div></div>
           <div id="quality"></div>
         </article>
-        <article class="panel">
+        <article class="insight">
           <h3>P2. Working with a coding agent</h3>
+          <div>
           <p>For the final project, I directed AI agents instead of writing the analysis myself in a Jupyter notebook. ChatGPT, through Codex, built the site. Claude then reviewed it and made later fixes and design changes. I checked the pages and features myself and suggested improvements to the layout and visual design.</p>
           <p>With pandas or SQL in a notebook, I would write each query, read the output, and build each chart separately. Here, one request could change a chart, its filters, and the phone layout together. The clickable map and linked filters would have been especially hard to build in a notebook.</p>
           <p>The agents also made mistakes. In the version Codex built, the first click on Reset filters cleared the menus but left the old results on the page. After I asked Claude to review the site against the assignment, it filtered to Davis, CA and 2024, clicked Reset, and still saw 295 sales instead of 35,371. A second click was needed to restore the full data. Claude also recalculated Q1–Q10 separately in pandas and confirmed the calculations, so the numbers were right even though the button was not. Codex then fixed the button, and Claude tested it again.</p>
           <p>I prefer working with AI agents. They can target a specific problem, they work quickly, and they help with debugging as well as building. The Reset problem showed me that the finished page needs checking too, not only the calculations behind it.</p>
+          </div>
         </article>
       </section>
       <section id="methods" class="major">

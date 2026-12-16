@@ -334,3 +334,106 @@ thead th,thead button {overflow-wrap:normal}
 }
 .rank-grid {grid-template-rows:minmax(0,1fr)}
 .rank-grid svg {display:block;min-height:0}
+
+/* Editorial question layout */
+.major {margin:4.5rem 0}
+#explore {margin-top:2.6rem}
+.question-group {margin-top:3.6rem}
+.question-group>h3 {font:700 clamp(1.5rem,2.4vw,1.9rem)/1.15 "Fraunces",Georgia,serif;letter-spacing:-.02em;color:var(--brand);margin:0 0 1.1rem}
+.question {border-top:1px solid var(--border);padding:2rem 0 2.8rem;display:grid;grid-template-columns:minmax(0,19rem) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:3.5rem;align-items:start}
+.question>h4 {grid-column:1;font-size:1.28rem;line-height:1.3;margin:0 0 1rem;text-wrap:balance}
+.question-number {color:var(--muted);font-weight:500}
+.question>.controls {grid-column:1;grid-template-columns:minmax(0,1fr);margin-bottom:1.4rem}
+.question>.controls:empty {display:none}
+.question-output {display:contents}
+.question-answer {grid-column:1}
+.question-plot {grid-column:2;grid-row:1/span 4;min-width:0}
+.question-plot>figure:first-child,.question-plot>.muted:first-child {margin-top:0}
+.headline p {margin:0 0 1rem}
+.headline strong {display:block;font:700 clamp(2.3rem,3.6vw,3rem)/1.05 "Fraunces",Georgia,serif;letter-spacing:-.03em;color:var(--accent);font-variant-numeric:lining-nums}
+.headline span {display:block;margin-top:.3rem;font-weight:600;line-height:1.35}
+.headline p+p strong {font-size:clamp(1.7rem,2.6vw,2.1rem)}
+.question .answer {border:0;padding:0;margin:.2rem 0 0;font-size:.98rem;line-height:1.6;color:var(--muted)}
+figcaption {font-weight:700;font-size:var(--text-title);line-height:1.35;margin:0 0 .3rem}
+
+/* Quieter rows: values carry the chart, not their background */
+.rows {--name:11.5rem;--value:8.6rem;--gap:.8rem}
+.rows.paired {--value:11rem}
+.rows .chart-row {grid-template-columns:var(--name) minmax(0,1fr) var(--value);gap:var(--gap);padding:.3rem 0;font-size:.9rem}
+.rows .chart-row:nth-child(even) {background:none}
+.rows .chart-row:hover .chart-name,.rows .chart-row:focus-visible .chart-name {color:var(--brand);font-weight:700}
+.rows .chart-scale {margin:.8rem calc(var(--value) + var(--gap)) .4rem calc(var(--name) + var(--gap))}
+.rows .chart-track {background:none;height:.95rem}
+.rows .chart-track.dots {height:2px;background:var(--border)}
+.rows .chart-dot {width:.9rem;height:.9rem}
+.rows .chart-track.paired {height:1.15rem}
+.rows .chart-value {white-space:nowrap}
+
+/* Rank chart */
+.rank-headings,.rank-grid {grid-template-columns:8.5rem minmax(0,1fr) 8.5rem}
+.rank-headings {display:grid}
+.rank-headings strong:first-child {text-align:right;padding-right:.35rem}
+.rank-headings strong:last-child {padding-left:.35rem}
+.rank-grid {height:28rem;margin-bottom:1.6rem}
+.rank-grid line {stroke:var(--border)}
+.rank-labels {font-size:.8rem;color:var(--muted)}
+.rank-labels .changed {color:var(--ink);font-weight:700}
+.chart-legend .neutral-rank {background:var(--border)}
+
+/* Insights */
+.insight {border-top:1px solid var(--border);padding:2rem 0 2.8rem;display:grid;grid-template-columns:minmax(0,19rem) minmax(0,1fr);column-gap:3.5rem;align-items:start}
+.insight p:first-child {margin-top:0}
+.insight>div:last-child {max-width:72ch}
+.insight .headline {margin-top:1.4rem}
+.insight .headline strong {font-size:2.1rem;color:var(--brand);margin:.15rem 0}
+.insight .headline span {margin:0;font-size:var(--text-label);font-weight:500;color:var(--muted)}
+#insights,#methods {margin-top:5rem}
+
+@media(max-width:900px) {
+  .question,.insight {display:block;padding:1.6rem 0 2.2rem}
+  .question-answer {margin-bottom:1.6rem}
+  .question>.controls {grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr))}
+  .headline {display:flex;flex-wrap:wrap;gap:0 2.5rem;align-items:end}
+  .insight>div:first-child {margin-bottom:1.4rem}
+}
+@media(max-width:650px) {
+  .major {margin:3rem 0}
+  .question-group {margin-top:2.4rem}
+  .rows {--name:33%;--value:29%;--gap:.5rem}
+  .rows.paired {--value:27%}
+  .rows .chart-row {font-size:.8rem}
+  .rows .chart-value {white-space:normal}
+  .rank-headings,.rank-grid {grid-template-columns:6.9rem minmax(0,1fr) 6.9rem}
+  .rank-labels {font-size:.72rem}
+  .headline {display:block}
+}
+
+/* Hero price line */
+.hero {row-gap:1.6rem}
+.price-line {grid-column:1/-1;margin:0;min-height:8.6rem}
+.line-track {position:relative;height:5.1rem}
+.line-track::after {content:"";position:absolute;inset:auto 0 .55rem;border-top:2px solid var(--border)}
+.line-city {position:absolute;bottom:0;width:1.15rem;height:1.15rem;border-radius:50%;background:color-mix(in srgb,var(--bar) 78%,transparent);border:2px solid var(--paper);transform:translateX(-50%);z-index:1;cursor:help}
+.line-city:hover,.line-city:focus-visible {background:var(--brand);z-index:2}
+.line-city.high {background:var(--accent)}
+.line-city.low {background:var(--brand)}
+.line-city b,.line-city small {position:absolute;white-space:nowrap;left:0;line-height:1}
+.line-city b {bottom:3rem;font-size:.95rem}
+.line-city small {bottom:1.7rem;font-size:.85rem;color:var(--muted)}
+.line-city.high b,.line-city.high small {left:auto;right:0}
+.line-scale {display:flex;justify-content:space-between;margin-top:.35rem;font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* Tighter question rhythm, with the answer staying beside long charts */
+.question {padding:1.7rem 0 2.1rem}
+.question-group {margin-top:2.8rem}
+.rows {--name:13.2rem}
+.rows .chart-row {padding:.14rem 0}
+.rank-grid {height:25.5rem}
+@media(min-width:901px) {.question-answer {position:sticky;top:calc(var(--header) + 1.2rem)}}
+@media(max-width:650px) {
+  .rows {--name:33%}
+  .rows .chart-row {padding:.12rem 0}
+  .question {padding:1.4rem 0 1.7rem}
+}
+.line-city.low,.line-city.high {z-index:2}
+@media(max-width:650px) {.line-city {width:.9rem;height:.9rem;bottom:.12rem}}
