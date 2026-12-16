@@ -133,3 +133,15 @@ input:invalid {border-color:var(--accent)}
   .comparison,.metrics {gap:.45rem}
   .map-actions {align-items:start}
 }
+.histogram {margin:.25rem 0}
+.hist-layout {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.5rem;padding:1rem 0 2.1rem}
+.hist-y {display:flex;flex-direction:column;justify-content:space-between;text-align:right;color:var(--muted);font-size:.75rem;line-height:1;font-variant-numeric:tabular-nums}
+.hist-bars {display:grid;grid-template-columns:repeat(var(--bins),minmax(0,1fr));position:relative;min-height:10rem;border-bottom:1px solid var(--border);background:repeating-linear-gradient(to top,transparent 0 calc(25% - 1px),var(--grid) calc(25% - 1px) 25%)}
+.hist-bin {position:relative;display:flex;align-items:end;justify-content:center;min-width:0}
+.hist-bar {background:var(--bar);width:75%;min-height:2px;border-radius:.18rem .18rem 0 0;z-index:1}
+.hist-bar[data-count="0"] {background:transparent}
+.hist-bin-label {position:absolute;top:100%;padding-top:.25rem;font-size:.74rem;color:var(--muted);line-height:1;white-space:nowrap}
+@media(max-width:540px) {
+  .hist-bin:nth-child(even):not(:last-of-type) .hist-bin-label {visibility:hidden}
+  .hist-bin-label {font-size:.67rem}
+}

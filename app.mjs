@@ -69,6 +69,36 @@ function chart(title, axis, rows, { kind = "bars", format = num, highlighted = [
   return "<figure><h4>" + title + '</h4><p class="axis">' + axis + "</p>" + scale + track + "</figure>";
 }
 
+function histogram(title, axis, values, buckets, marker = null) {
+  const opening = '<figure class="histogram"><h4>' + escape(title) +
+    '</h4><p class="axis">Horizontal: ' + escape(axis) + ' · Vertical: number of sales</p>';
+  if (!values.length) return opening + "<p>" + noSales + "</p></figure>";
+  const counts = Array(buckets.size).fill(0);
+  for (const value of values) counts[buckets.index(value)]++;
+  const largest = Math.max(...counts);
+  const max = Math.ceil(largest / 4) * 4;
+  const bars = counts.map((count,index) => {
+    const label = buckets.label(index);
+    return '<div class="hist-bin"><span class="hist-bar" data-count="' + count +
+      '" style="height:' + (count / max * 100) + '%" tabindex="0" title="' +
+      escape(label + ": " + num(count) + (count === 1 ? " sale" : " sales")) +
+      '"></span><span class="hist-bin-label">' + escape(label) + "</span></div>";
+  }).join("");
+  const exact = counts.map((count,index) => [buckets.label(index),num(count)]);
+  const ticks = [max, max / 2, 0].map(value => "<span>" + num(value) + "</span>").join("");
+  const medianLine = marker === null ? "" : '<span class="hist-median" style="left:' +
+    (marker / buckets.size * 100) + '%" aria-hidden="true"></span>';
+  return opening + '<div class="hist-layout"><div class="hist-y" aria-hidden="true">' + ticks +
+    '</div><div class="hist-bars" style="--bins:' + buckets.size + '">' + bars + medianLine +
+    "</div></div>" + detail([axis,"Sales"],exact) + "</figure>";
+}
+
+const priceBuckets = {
+  size:11,
+  index:price => Math.min(10,Math.floor(price / 100000)),
+  label:index => index === 10 ? "$1M+" : "$" + index * 100 + "k",
+};
+
 function lineChart(title, rows, highlighted) {
   const active = new Set(highlighted.map(row => row.label));
   const highest = Math.max(4, ...rows.map(row => row.value));
@@ -361,6 +391,11 @@ function writeExplore(focused = false) {
     ["Sales",num(visible.length)],["Median sale price",usd(median(visible.map(row => row.price)))],
     ["Median days on market",num(median(visible.map(row => row.days).filter(Number.isFinite)))],
   ]);
+  $("#explore-prices").innerHTML = histogram(
+    "Sale price distribution · " + (city || "All cities"),
+    "sale price (USD, $100,000 bins starting at the amounts shown)",
+    visible.map(row => row.price),priceBuckets,
+  );
   writeCompare(comparable);
   writeResults(visible,focused);
   updateMarkers();
