@@ -42,6 +42,9 @@ function chart(title, axis, rows, { kind = "bars", format = num, highlighted = [
     return "<figure><h4>" + title + "</h4><p>" + noSales + "</p></figure>";
   }
   const limit = Math.max(1e-9, ...rows.map(row => Math.abs(row.value || 0)), ...rows.map(row => Math.abs(other?.(row) || 0)));
+  const ticks = kind === "delta" ? [-limit,0,limit] : [0,limit/2,limit];
+  const scale = '<div class="chart-scale" aria-hidden="true">' +
+    ticks.map(value => "<span>" + format(value) + "</span>").join("") + "</div>";
   const track = rows.map(row => {
     const valid = Number.isFinite(row.value);
     const rate = valid ? (row.value / limit) * 100 : 0;
@@ -63,7 +66,7 @@ function chart(title, axis, rows, { kind = "bars", format = num, highlighted = [
       escape(row.label) + '</span><span aria-hidden="true" class="chart-track ' + kind + '">' + marks +
       '</span><span class="chart-value">' + caption + unit + "</span></div>";
   }).join("");
-  return "<figure><h4>" + title + '</h4><p class="axis">' + axis + "</p>" + track + "</figure>";
+  return "<figure><h4>" + title + '</h4><p class="axis">' + axis + "</p>" + scale + track + "</figure>";
 }
 
 function lineChart(title, rows, highlighted) {
@@ -122,7 +125,7 @@ function writeFixed() {
   const gap = extremes(q2);
   const largest = gap[0];
   const explanation = gap.map(row => row.label + " recorded a maximum price of " + usd(row.top) +
-    " and " + num(row.high) + " sales above " + usd(maxPrice)).join("; ");
+    " and " + num(row.high) + " sales above " + usd(maxPrice)).join(". ");
   writeQuestion("#q2", labels(gap) + " had the largest mean-to-median gap at " + pct(largest.value) +
     " (mean " + usd(largest.average) + ", median " + usd(largest.middle) + "). " + explanation +
     ". These high-end observations lift the mean, while the median depends on the middle of the distribution.",
@@ -132,7 +135,7 @@ function writeFixed() {
   const changes = q3.filter(row => row.raw !== row.valid);
   const shifts = changes.map(row => row.label + " " + (row.valid < row.raw ? "rose" : "fell") + " " + Math.abs(row.raw-row.valid) +
     (Math.abs(row.raw-row.valid) === 1 ? " place" : " places") + " (" + row.raw + " to " + row.valid + ")");
-  writeQuestion("#q3", shifts.length ? shifts.join("; ") + "." : "No cities changed rank.",
+  writeQuestion("#q3", shifts.length ? shifts.join(". ") + "." : "No cities changed rank.",
     chart("City ranks by mean sale price", "Vertical: city · Horizontal: rank (1 is highest) · Upper bar: all rows · Lower bar: valid prices",
       q3.map(row => ({ ...row, value:row.raw })), { kind:"paired", highlighted:changes, other:row => row.valid }),
     detail(["City","All sales rank","Valid-price rank","Positions gained"], q3.map(row =>
@@ -140,7 +143,7 @@ function writeFixed() {
   const gain = extremes(q4);
   const decreases = q4.filter(row => row.value < 0);
   writeQuestion("#q4", "Largest increase: " + labels(gain) + " (" + pct(gain[0].value) + "). " +
-    (decreases.length ? "Decreases: " + decreases.map(row => row.label + " (" + pct(row.value) + ")").join("; ") + "." : "No campus area declined."),
+    (decreases.length ? "Decreases: " + list.format(decreases.map(row => row.label + " (" + pct(row.value) + ")")) + "." : "No campus area declined."),
     chart("Change in median sale price by campus area", "Vertical: campus area · Horizontal: percent change (2024–2025), centered at zero",
       q4.toSorted((a,b) => b.value-a.value), { kind:"delta", format:pct, highlighted:[...gain,...decreases] }),
     detail(["Campus area","2024 median","2025 median","Change"], q4.map(row => [row.label,usd(row.earlier),usd(row.later),pct(row.value)])));
@@ -190,7 +193,7 @@ function writeDynamic() {
   const prices = summarize(cities,scoped.filter(row => row.beds === beds),"city","price");
   const cheap = extremes(prices,"lowest");
   writeQuestion("#q7", cheap.length ? labels(cheap) + " had the lowest median for homes with " + beds + " bedrooms: " +
-    usd(cheap[0].value) + ". Counts beside the medians show eligible sales." : noSales,
+    usd(cheap[0].value) + ". " + list.format(cheap.map(row => row.label + " had " + num(row.count) + " sales")) + "." : noSales,
     chart("Median price by city for " + beds + " bedrooms","Vertical: city · Horizontal: sale price (USD) · Counts in parentheses",
       prices.toSorted((a,b) => (a.value ?? Infinity)-(b.value ?? Infinity)),{ format:usd,highlighted:cheap,count:true }));
 
@@ -200,7 +203,7 @@ function writeDynamic() {
   const quickest = extremes(timing,"lowest");
   const timingAnswer = !goodRange ? "Enter both price limits with the minimum at or below the maximum." :
     quickest.length ? labels(quickest) + " had the shortest median in the selected price range at " +
-    num(quickest[0].value) + " days. Counts show sales with both required dates." : noSales;
+    num(quickest[0].value) + " days. " + list.format(quickest.map(row => row.label + " had " + num(row.count) + " sales with both dates")) + "." : noSales;
   writeQuestion("#q8", timingAnswer, chart("Median days on market within the price range",
     "Vertical: city · Horizontal: listing-to-contract days · Counts in parentheses",
     timing.toSorted((a,b) => (a.value ?? Infinity)-(b.value ?? Infinity)),{highlighted:quickest,count:true}));

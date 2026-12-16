@@ -105,3 +105,16 @@ summary {cursor:pointer;font-weight:600;color:var(--brand)}
   .map {min-height:17rem}
 }
 @media(prefers-reduced-motion:reduce) {html {scroll-behavior:auto}}
+.chart-scale {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.2rem;
+  margin:0 22% .3rem 32%;padding-bottom:.28rem;border-bottom:1px solid var(--grid);
+  font-size:.78rem;font-variant-numeric:tabular-nums;color:var(--muted);
+}
+.chart-scale span:nth-child(2) {text-align:center}
+.chart-scale span:last-child {text-align:right}
+.chart-row:nth-child(even) {background:color-mix(in srgb,var(--soft) 24%,transparent)}
+.chart-row {border-radius:.25rem}
+@media(max-width:650px) {
+  .chart-scale {margin-inline:37% 34%;font-size:.65rem}
+  .chart-scale span:nth-child(2) {visibility:hidden}
+}
