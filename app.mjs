@@ -467,10 +467,10 @@ function setupEvents() {
     syncSliders(event.target.name);
     writeExplore();
   });
-  $("#filters").addEventListener("reset",() => queueMicrotask(() => {
+  $("#filters").addEventListener("reset",() => setTimeout(() => {
     syncSliders();
     writeExplore();
-  }));
+  },0));
   $("#filters").addEventListener("submit",event => event.preventDefault());
   $("#clear-city").addEventListener("click",() => {
     field("city").value = "";
