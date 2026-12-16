@@ -22,17 +22,27 @@
       <nav aria-label="Main navigation">
         <a href="#explore">Explore</a><a href="#questions">Q1–Q10</a><a href="#insights">Insights</a><a href="#methods">Methods</a>
       </nav>
-      <button id="theme" type="button" aria-pressed="false">Dark mode</button>
+      <button id="theme" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2a8 8 0 1 0 0 16V2z"></path><circle cx="10" cy="10" r="7.25"></circle></svg><span>Dark mode</span></button>
     </div>
   </header>
   <main id="main" class="wrap">
     <section class="hero">
-      <h1>College-Town Home Sales</h1>
-      <p>Compare prices, time on market, and taxes near U.S. universities. Explore sales by location, budget, bedrooms, and distance to campus.</p>
-      <p id="dataset" class="dataset" role="status">Loading the sales dataset…</p>
+      <div>
+        <h1>College-Town Home Sales</h1>
+        <p>Compare prices, time on market, and taxes near U.S. universities. Explore sales by location, budget, bedrooms, and distance to campus.</p>
+        <p id="dataset" class="dataset" role="status">Loading the sales dataset…</p>
+        <a class="button primary" href="#explore">Explore sales</a>
+      </div>
+      <dl id="highlights" class="highlights">
+        <div><dt>Median sale price</dt><dd class="skeleton"></dd></div>
+        <div><dt>Median days on market</dt><dd class="skeleton"></dd></div>
+        <div><dt>Highest city median</dt><dd class="skeleton"></dd></div>
+      </dl>
+      <figure id="price-line" class="price-line skeleton"></figure>
     </section>
     <noscript><p>Enable JavaScript to load the dataset and use the charts.</p></noscript>
     <button id="retry" type="button" hidden>Retry loading sales</button>
+    <div id="loading" class="loading" aria-hidden="true"><span class="skeleton heading"></span><span class="skeleton controls-block"></span><div><span class="skeleton"></span><span class="skeleton"></span><span class="skeleton"></span></div><span class="skeleton chart-block"></span></div>
     <div id="workspace" hidden>
       <section id="explore" class="major">
         <h2>Explore sales</h2>
@@ -48,37 +58,44 @@
             </div>
             <fieldset class="distance">
               <legend>Distance to campus (miles)</legend>
-              <div class="controls">
+              <div class="range-row">
                 <label>Minimum <input name="minDistance" type="number" min="0" max="16" step="0.1" value="0"></label>
+                <div class="dual-range">
+                  <input name="minSlider" type="range" min="0" max="16" step="0.1" value="0" aria-label="Minimum distance slider">
+                  <input name="maxSlider" type="range" min="0" max="16" step="0.1" value="16" aria-label="Maximum distance slider">
+                </div>
                 <label>Maximum <input name="maxDistance" type="number" min="0" max="16" step="0.1" value="16"></label>
-                <label class="range">Minimum slider <input name="minSlider" type="range" min="0" max="16" step="0.1" value="0"></label>
-                <label class="range">Maximum slider <input name="maxSlider" type="range" min="0" max="16" step="0.1" value="16"></label>
               </div>
             </fieldset>
-            <div class="actions"><button type="reset">Reset filters</button><button id="share" type="button">Copy view link</button><span id="share-status" role="status"></span></div>
+            <div class="actions"><button type="reset">Reset filters</button><button id="share" class="primary" type="button">Copy view link</button><span id="share-status" role="status"></span></div>
           </form>
         </div>
+        <div id="applied" class="applied" role="group" aria-label="Applied filters" hidden></div>
         <dl id="metrics" class="metrics" aria-live="polite"></dl>
+        <p id="sample-note" class="sample-note" role="status" hidden></p>
+        <div id="explore-prices" class="panel" aria-live="polite"></div>
         <div class="panel map-panel">
           <h3>Sales locations</h3>
-          <p class="muted">Select a city marker to filter the sales summary and results table. Use the city menu above to select nearby markers individually.</p>
+          <p class="muted">Select a city marker to filter the sales charts, summary, and table. Clicking or tapping overlapping markers zooms in first. With a marker focused, press Enter or Space to select it directly.</p>
           <div id="map" class="map" aria-label="Map of college-town sales cities"></div>
           <div class="actions map-actions">
             <p id="map-selection" class="muted" aria-live="polite"></p>
+            <button id="reset-map" type="button">Reset map view</button>
             <button id="clear-city" type="button" hidden>Clear city filter</button>
           </div>
         </div>
         <div class="panel">
           <h3>Compare two cities</h3>
-          <p class="muted">The comparison uses the current year, bedrooms, price, basement, and distance settings.</p>
+          <p class="muted">The cards use every current filter except City. The trend also leaves out the Year filter, so it always shows each complete quarter in the data.</p>
           <div id="compare-controls" class="controls">
             <label>First city <select id="compare-first"></select></label>
             <label>Second city <select id="compare-second"></select></label>
           </div>
           <div id="compare" class="comparison" aria-live="polite"></div>
+          <div id="compare-trend"></div>
         </div>
         <div class="panel" id="results">
-          <h3>Results by city</h3>
+          <div class="results-head"><h3>Results by city</h3><button id="download" type="button">Download filtered CSV</button></div>
           <p id="results-status" class="muted" aria-live="polite"></p>
           <div id="results-table"></div>
         </div>
@@ -91,15 +108,18 @@
       </section>
       <section id="insights" class="major">
         <h2>Insights</h2>
-        <article class="panel">
-          <h3>P1. Extreme prices and city comparisons</h3>
+        <article class="insight">
+          <div><h3>P1. Extreme prices and city comparisons</h3><div id="quality-figures" class="headline"></div></div>
           <div id="quality"></div>
         </article>
-        <article class="panel">
+        <article class="insight">
           <h3>P2. Working with a coding agent</h3>
-          <p>In Part 1, I asked Codex to read the data guide and build a page that grouped sales by city and state. I specified that the page should exclude sale prices below $10,000, show each city’s median and sale count, and leave the original dataset untouched. The agent produced a page that read the CSV in the browser and displayed both a chart and a table. That single workflow covered the analysis and the presentation.</p>
-          <p>Checking the work still mattered. As the project log records, the first update to the agent log followed the template but lacked the required dated entry. The log was corrected, and the price calculation was independently checked with Python’s CSV reader. The verification accounted for 35,442 source rows, 40 sales below the floor, and 35,402 eligible sales across 18 city and state groups under the Part 1 rule. The final project adds an upper price limit, so its scoped count is different.</p>
-          <p>My preferred workflow for this project is to use an agent to build the website and use Python or SQL to verify the results. In a notebook, I can inspect the exact rows included in a calculation and rerun a query against an independent implementation. The agent is faster at connecting that calculation to a chart, a filter, or a responsive layout. Using both makes it easier to catch a mismatch between a convincing chart and the question it is supposed to answer.</p>
+          <div>
+          <p>For the final project, I directed AI agents instead of writing the analysis myself in a Jupyter notebook. ChatGPT, through Codex, built the site. Claude then reviewed it and made later fixes and design changes. I checked the pages and features myself and suggested improvements to the layout and visual design.</p>
+          <p>With pandas or SQL in a notebook, I would write each query, read the output, and build each chart separately. Here, one request could change a chart, its filters, and the phone layout together. The clickable map and linked filters would have been especially hard to build in a notebook.</p>
+          <p>The agents also made mistakes. In the version Codex built, the first click on Reset filters cleared the menus but left the old results on the page. After I asked Claude to review the site against the assignment, it filtered to Davis, CA and 2024, clicked Reset, and still saw 295 sales instead of 35,371. A second click was needed to restore the full data. Claude also recalculated Q1–Q10 separately in pandas and confirmed the calculations, so the numbers were right even though the button was not. Codex then fixed the button, and Claude tested it again.</p>
+          <p>I prefer working with AI agents. They can target a specific problem, they work quickly, and they help with debugging as well as building. The Reset problem showed me that the finished page needs checking too, not only the calculations behind it.</p>
+          </div>
         </article>
       </section>
       <section id="methods" class="major">
@@ -111,6 +131,8 @@
             <li>Days on market run from list date to contract date. Both dates are required, and a same-day contract contributes zero days. Sale dates determine year and month.</li>
             <li>Unknown basement status is separate from “No.” Missing sale dates cannot contribute to a specific year or month. Missing numbers do not enter a median or its calculation count.</li>
             <li>Q6 uses positive annual taxes strictly below 10% of the sale price. It divides the sum of these taxes by the sum of the prices for those same sales.</li>
+            <li>Explore compares a selected city with all cities under the same filters. Year-over-year changes appear only for 2025, because recorded sales begin in late March 2023 and end in March 2026. Quarterly trends leave out the incomplete quarters at both ends.</li>
+            <li>The filtered CSV contains the original source rows that match the Explore settings, including the price scope.</li>
             <li>Map markers use each city’s median sale latitude and longitude. Campus distance is measured in straight-line miles.</li>
           </ul>
           <p><cite>College-town home sales dataset, version 1.0 (2026).</cite> University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026. <a href="https://github.com/Morrisli0918/campus-home-sales-site/blob/main/docs/data_description_sheet.md">Data description sheet</a> · <a href="data/college_town_home_sales.csv">Source CSV</a></p>
