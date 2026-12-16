@@ -1,371 +1,120 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Home sale prices by city</title>
+  <meta name="description" content="Explore sale prices, marketing time and taxes across 18 U.S. college-town housing markets.">
+  <title>College-Town Home Sales</title>
   <link rel="icon" href="data:,">
-  <style>
-    :root {
-      color-scheme: light;
-      --ink: #1d2b35;
-      --muted: #64737b;
-      --paper: #f7f5ef;
-      --panel: #fffdf8;
-      --line: #dedbd1;
-      --accent: #c65332;
-      --accent-dark: #84351f;
-      --bar: #e8a24d;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      color: var(--ink);
-      background: var(--paper);
-      font-family: Georgia, "Times New Roman", serif;
-      line-height: 1.5;
-    }
-
-    .wrap {
-      width: min(72rem, calc(100% - 2rem));
-      margin: 0 auto;
-    }
-
-    header {
-      padding: 4rem 0 2.5rem;
-      border-bottom: 1px solid var(--line);
-    }
-
-    .eyebrow {
-      margin: 0 0 0.75rem;
-      color: var(--accent-dark);
-      font: 700 0.78rem/1.2 system-ui, sans-serif;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-    }
-
-    h1 {
-      max-width: 46rem;
-      margin: 0;
-      font-size: clamp(2.4rem, 7vw, 5.2rem);
-      line-height: 0.98;
-      letter-spacing: -0.045em;
-    }
-
-    .intro {
-      max-width: 43rem;
-      margin: 1.5rem 0 0;
-      color: var(--muted);
-      font-size: 1.15rem;
-    }
-
-    main { padding: 2rem 0 4rem; }
-
-    .summary {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 1rem;
-      margin-bottom: 2rem;
-    }
-
-    .stat {
-      padding: 1.2rem;
-      background: var(--panel);
-      border: 1px solid var(--line);
-    }
-
-    .stat-label {
-      display: block;
-      color: var(--muted);
-      font: 700 0.75rem/1.2 system-ui, sans-serif;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    .stat-value {
-      display: block;
-      margin-top: 0.4rem;
-      font-size: 2rem;
-      line-height: 1;
-    }
-
-    .panel {
-      padding: clamp(1rem, 3vw, 2rem);
-      background: var(--panel);
-      border: 1px solid var(--line);
-    }
-
-    .panel h2 {
-      margin: 0;
-      font-size: clamp(1.6rem, 3vw, 2.3rem);
-      letter-spacing: -0.02em;
-    }
-
-    .note {
-      max-width: 47rem;
-      margin: 0.7rem 0 1.7rem;
-      color: var(--muted);
-    }
-
-    .chart {
-      display: grid;
-      gap: 0.8rem;
-    }
-
-    .city-row {
-      display: grid;
-      grid-template-columns: minmax(9rem, 15rem) 1fr minmax(7rem, 9rem);
-      align-items: center;
-      gap: 0.8rem;
-    }
-
-    .city-name {
-      font-weight: 700;
-    }
-
-    .bar-track {
-      height: 1.35rem;
-      background: #eeeae0;
-    }
-
-    .bar {
-      height: 100%;
-      min-width: 0.25rem;
-      background: var(--bar);
-    }
-
-    .city-value {
-      color: var(--accent-dark);
-      font-variant-numeric: tabular-nums;
-      text-align: right;
-      white-space: nowrap;
-    }
-
-    .table-wrap {
-      margin-top: 2.5rem;
-      overflow-x: auto;
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-variant-numeric: tabular-nums;
-    }
-
-    caption {
-      margin-bottom: 0.75rem;
-      color: var(--muted);
-      font: 700 0.75rem/1.2 system-ui, sans-serif;
-      letter-spacing: 0.08em;
-      text-align: left;
-      text-transform: uppercase;
-    }
-
-    th, td {
-      padding: 0.8rem 0.5rem;
-      border-bottom: 1px solid var(--line);
-      text-align: left;
-    }
-
-    th {
-      color: var(--muted);
-      font: 700 0.75rem/1.2 system-ui, sans-serif;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-
-    td:nth-child(2), td:nth-child(3),
-    th:nth-child(2), th:nth-child(3) {
-      text-align: right;
-    }
-
-    footer {
-      padding: 1.5rem 0 3rem;
-      color: var(--muted);
-      font-size: 0.9rem;
-    }
-
-    footer a { color: inherit; }
-
-    .error {
-      padding: 1rem;
-      color: #8d2418;
-      background: #fbe9e4;
-      border: 1px solid #e8b9ad;
-    }
-
-    @media (max-width: 42rem) {
-      header { padding-top: 2.5rem; }
-      .summary { grid-template-columns: 1fr; }
-      .city-row { grid-template-columns: 8rem 1fr; gap: 0.45rem 0.7rem; }
-      .city-value { grid-column: 2; text-align: left; }
-    }
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="" async></script>
+  <script type="module" src="app.mjs"></script>
 </head>
 <body>
-  <header>
-    <div class="wrap">
-      <p class="eyebrow">College-town home sales · March 2026</p>
-      <h1>What does a typical home cost?</h1>
-      <p class="intro">Median sale prices across the 18 cities in the dataset, with every number calculated in your browser from the source CSV.</p>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-inner">
+      <a class="brand" href="#">College-Town Home Sales</a>
+      <nav aria-label="Main navigation">
+        <a href="#explore">Explore</a><a href="#questions">Q1–Q10</a><a href="#insights">Insights</a><a href="#methods">Methods</a>
+      </nav>
+      <button id="theme" type="button" aria-pressed="false">Dark mode</button>
     </div>
   </header>
-
-  <main class="wrap">
-    <section class="summary" aria-label="Dataset summary">
-      <div class="stat">
-        <span class="stat-label">Cities</span>
-        <strong class="stat-value" id="city-count">—</strong>
-      </div>
-      <div class="stat">
-        <span class="stat-label">Eligible sales</span>
-        <strong class="stat-value" id="sale-count">—</strong>
-      </div>
-      <div class="stat">
-        <span class="stat-label">Excluded under $10,000</span>
-        <strong class="stat-value" id="excluded-count">—</strong>
-      </div>
+  <main id="main" class="wrap">
+    <section class="hero">
+      <h1>College-Town Home Sales</h1>
+      <p>Compare prices, time on market, and taxes near U.S. universities. Explore sales by location, budget, bedrooms, and distance to campus.</p>
+      <p id="dataset" class="dataset" role="status">Loading the sales dataset…</p>
     </section>
-
-    <section class="panel" aria-labelledby="comparison-heading">
-      <h2 id="comparison-heading">Median sale price by city</h2>
-      <p class="note">A median is the middle sale when eligible sales are ordered by price. Sales below $10,000 are excluded because the data guide identifies them as impossible or implausible prices. Medians are rounded to the nearest whole dollar; city and state are shown together where needed.</p>
-      <div id="status" role="status">Loading the source data…</div>
-      <div class="chart" id="chart" aria-label="Bar chart of median sale prices by city"></div>
-      <div class="table-wrap">
-        <table>
-          <caption>Exact values used in the chart</caption>
-          <thead>
-            <tr>
-              <th scope="col">City</th>
-              <th scope="col">Median sale price</th>
-              <th scope="col">Eligible sales</th>
-            </tr>
-          </thead>
-          <tbody id="results"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
-
-  <footer class="wrap">
-    <p>Source: <a href="docs/data_description_sheet.md">College-town home sales dataset, version 1.0</a>. Data collected March 2026. The page reads <code>data/college_town_home_sales.csv</code> and does not modify the source files.</p>
-  </footer>
-
-  <script>
-    const PRICE_FLOOR = 10000;
-    const currency = new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0
-    });
-    const integer = new Intl.NumberFormat("en-US");
-
-    function parseCsv(text) {
-      const rows = [];
-      let row = [];
-      let cell = "";
-      let quoted = false;
-
-      for (let i = 0; i < text.length; i += 1) {
-        const character = text[i];
-        if (character === '"') {
-          if (quoted && text[i + 1] === '"') {
-            cell += '"';
-            i += 1;
-          } else {
-            quoted = !quoted;
-          }
-        } else if (character === "," && !quoted) {
-          row.push(cell);
-          cell = "";
-        } else if ((character === "\n" || character === "\r") && !quoted) {
-          if (character === "\r" && text[i + 1] === "\n") i += 1;
-          row.push(cell);
-          if (row.some(value => value !== "")) rows.push(row);
-          row = [];
-          cell = "";
-        } else {
-          cell += character;
-        }
-      }
-
-      if (cell || row.length) {
-        row.push(cell);
-        rows.push(row);
-      }
-
-      const headers = rows.shift();
-      return rows.map(values => Object.fromEntries(headers.map((header, index) => [header, values[index] || ""])));
-    }
-
-    function median(values) {
-      const ordered = [...values].sort((a, b) => a - b);
-      const middle = Math.floor(ordered.length / 2);
-      return ordered.length % 2
-        ? ordered[middle]
-        : (ordered[middle - 1] + ordered[middle]) / 2;
-    }
-
-    function summarize(rows) {
-      const groups = new Map();
-      let excluded = 0;
-
-      rows.forEach(row => {
-        const price = Number(row.sale_price);
-        if (!Number.isFinite(price) || price < PRICE_FLOOR) {
-          excluded += 1;
-          return;
-        }
-        const key = `${row.city}, ${row.state}`;
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(price);
-      });
-
-      return {
-        excluded,
-        results: [...groups.entries()]
-          .map(([city, prices]) => ({ city, count: prices.length, median: median(prices) }))
-          .sort((a, b) => b.median - a.median || a.city.localeCompare(b.city))
-      };
-    }
-
-    function render(summary) {
-      const highestMedian = Math.max(...summary.results.map(result => result.median));
-      document.querySelector("#city-count").textContent = integer.format(summary.results.length);
-      document.querySelector("#sale-count").textContent = integer.format(summary.results.reduce((total, result) => total + result.count, 0));
-      document.querySelector("#excluded-count").textContent = integer.format(summary.excluded);
-      document.querySelector("#status").remove();
-
-      document.querySelector("#chart").innerHTML = summary.results.map(result => `
-        <div class="city-row">
-          <div class="city-name">${result.city}</div>
-          <div class="bar-track" aria-hidden="true"><div class="bar" style="width: ${(result.median / highestMedian) * 100}%"></div></div>
-          <div class="city-value">${currency.format(Math.round(result.median))}</div>
+    <noscript><p>Enable JavaScript to load the dataset and use the charts.</p></noscript>
+    <button id="retry" type="button" hidden>Retry loading sales</button>
+    <div id="workspace" hidden>
+      <section id="explore" class="major">
+        <h2>Explore sales</h2>
+        <div class="panel">
+          <form id="filters">
+            <div class="controls">
+              <label>City <select name="city"></select></label>
+              <label>Year <select name="year"></select></label>
+              <label>Bedrooms <select name="beds"></select></label>
+              <label>Basement <select name="basement"><option value="">Any</option><option value="1">Yes</option><option value="0">No</option><option value="unknown">Unknown</option></select></label>
+              <label>Minimum price ($) <input name="minPrice" type="number" min="0" value="10000"></label>
+              <label>Maximum price ($) <input name="maxPrice" type="number" min="0" value="5000000"></label>
+            </div>
+            <fieldset class="distance">
+              <legend>Distance to campus (miles)</legend>
+              <div class="controls">
+                <label>Minimum <input name="minDistance" type="number" min="0" max="16" step="0.1" value="0"></label>
+                <label>Maximum <input name="maxDistance" type="number" min="0" max="16" step="0.1" value="16"></label>
+                <label class="range">Minimum slider <input name="minSlider" type="range" min="0" max="16" step="0.1" value="0"></label>
+                <label class="range">Maximum slider <input name="maxSlider" type="range" min="0" max="16" step="0.1" value="16"></label>
+              </div>
+            </fieldset>
+            <div class="actions"><button type="reset">Reset filters</button><button id="share" type="button">Copy view link</button><span id="share-status" role="status"></span></div>
+          </form>
         </div>
-      `).join("");
-
-      document.querySelector("#results").innerHTML = summary.results.map(result => `
-        <tr>
-          <td>${result.city}</td>
-          <td>${currency.format(Math.round(result.median))}</td>
-          <td>${integer.format(result.count)}</td>
-        </tr>
-      `).join("");
-    }
-
-    fetch("data/college_town_home_sales.csv")
-      .then(response => {
-        if (!response.ok) throw new Error(`Could not load the source CSV (${response.status}).`);
-        return response.text();
-      })
-      .then(text => render(summarize(parseCsv(text))))
-      .catch(error => {
-        document.querySelector("#status").className = "error";
-        document.querySelector("#status").textContent = error.message;
-      });
-  </script>
+        <dl id="metrics" class="metrics" aria-live="polite"></dl>
+        <div class="panel map-panel">
+          <h3>Sales locations</h3>
+          <p class="muted">Select a city marker to filter the sales summary and results table.</p>
+          <div id="map" class="map" aria-label="Map of college-town sales cities"></div>
+          <p id="map-selection" class="muted"></p>
+        </div>
+        <div class="panel">
+          <h3>Compare two cities</h3>
+          <p class="muted">The comparison uses the current year, bedrooms, price, basement, and distance settings.</p>
+          <div id="compare-controls" class="controls">
+            <label>First city <select id="compare-first"></select></label>
+            <label>Second city <select id="compare-second"></select></label>
+          </div>
+          <div id="compare" class="comparison" aria-live="polite"></div>
+        </div>
+        <div class="panel" id="results">
+          <h3>Results by city</h3>
+          <p id="results-status" class="muted" aria-live="polite"></p>
+          <div id="results-table"></div>
+        </div>
+      </section>
+      <section id="questions" class="major">
+        <h2>Market questions</h2>
+        <p class="lede">Q1–Q6 describe the full study sample under each question’s rules. Use the controls in Q7–Q10 to test your own scenarios.</p>
+        <nav id="question-links" class="question-links" aria-label="Question shortcuts"></nav>
+        <div id="question-list"></div>
+      </section>
+      <section id="insights" class="major">
+        <h2>Insights</h2>
+        <article class="panel">
+          <h3>P1. Extreme prices and city comparisons</h3>
+          <div id="quality"></div>
+        </article>
+        <article class="panel">
+          <h3>P2. Working with a coding agent</h3>
+          <p>In Part 1, I asked Codex to read the data guide and build a page that grouped sales by city and state. I specified that the page should exclude sale prices below $10,000, show each city’s median and sale count, and leave the original dataset untouched. The agent produced a page that read the CSV in the browser and displayed both a chart and a table. That single workflow covered the analysis and the presentation.</p>
+          <p>Checking the work still mattered. As the project log records, the first update to the agent log followed the template but lacked the required dated entry. The log was corrected, and the price calculation was independently checked with Python’s CSV reader. The verification accounted for 35,442 source rows, 40 sales below the floor, and 35,402 eligible sales across 18 city and state groups under the Part 1 rule. The final project adds an upper price limit, so its scoped count is different.</p>
+          <p>My preferred workflow for this project is to use an agent to build the website and use Python or SQL to verify the results. In a notebook, I can inspect the exact rows included in a calculation and rerun a query against an independent implementation. The agent is faster at connecting that calculation to a chart, a filter, or a responsive layout. Using both makes it easier to catch a mismatch between a convincing chart and the question it is supposed to answer.</p>
+        </article>
+      </section>
+      <section id="methods" class="major">
+        <h2>Data and methods</h2>
+        <div class="panel">
+          <ul>
+            <li>Valid prices are $10,000–$5,000,000, inclusive. Q2 and Q9 include all eligible source rows without that price restriction. Q3 compares both price scopes.</li>
+            <li>City groups combine city and state. Campus groups use the university column. Sales retain their listing IDs, including separate sales at the same street address.</li>
+            <li>Days on market run from list date to contract date. Both dates are required, and a same-day contract contributes zero days. Sale dates determine year and month.</li>
+            <li>Unknown basement status is separate from “No.” Missing sale dates cannot contribute to a specific year or month. Missing numbers do not enter a median or its calculation count.</li>
+            <li>Q6 uses positive annual taxes strictly below 10% of the sale price. It divides the sum of these taxes by the sum of the prices for those same sales.</li>
+            <li>Map markers use each city’s median sale latitude and longitude. Campus distance is measured in straight-line miles.</li>
+          </ul>
+          <p><cite>College-town home sales dataset, version 1.0 (2026).</cite> University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026. <a href="docs/data_description_sheet.md">Data description sheet</a> · <a href="data/college_town_home_sales.csv">Source CSV</a></p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap footer">College-Town Home Sales · Dataset version 1.0</footer>
 </body>
 </html>
