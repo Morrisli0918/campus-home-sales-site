@@ -576,7 +576,11 @@ function updateMarkers() {
       color:"var(--panel)",fillColor:active ? "var(--accent)" : "var(--brand)",
       fillOpacity:1,weight:active ? 3 : 2,radius:active ? 9 : 6,
     });
-    if (layer && active) layer.bringToFront();
+    if (layer && active) {
+      const focused = document.activeElement === button;
+      layer.bringToFront();
+      if (focused) button.focus({preventScroll:true});
+    }
   });
 }
 
