@@ -340,6 +340,7 @@ function chooseCity(city) {
 
 function updateMarkers() {
   const city = field("city").value;
+  $("#clear-city").hidden = !city;
   $("#map-selection").textContent = city ? "Selected: " + city + ". Select it again to clear the filter." : "All cities are included.";
   mapMarkers.forEach(({ name, element, layer }) => {
     const active = city === name;
@@ -465,14 +466,32 @@ function setupEvents() {
     syncSliders(event.target.name);
     writeExplore();
   });
-  $("#filters").addEventListener("reset",() => queueMicrotask(() => {
+  $("#filters").addEventListener("reset",event => {
+    if (!event.isTrusted) return;
+    queueMicrotask(() => {
     syncSliders();
-    writeExplore();
-  }));
+      writeExplore();
+    });
+  });
   $("#filters").addEventListener("submit",event => event.preventDefault());
+  $("#clear-city").addEventListener("click",() => {
+    field("city").value = "";
+    writeExplore();
+    field("city").focus({preventScroll:true});
+  });
   $("#compare-controls").addEventListener("change",() => writeExplore());
   $("#question-list").addEventListener("input",saveView);
   $("#question-list").addEventListener("change",saveView);
+  window.addEventListener("popstate",() => {
+    $("#filters").reset();
+    for (const key of scenarioKeys) $("#" + key).value = scenarioDefaults[key];
+    queueMicrotask(() => {
+      loadView();
+      syncSliders();
+      writeDynamic();
+      writeExplore();
+    });
+  });
   $("#results-table").addEventListener("click",event => {
     const control = event.target.closest("[data-sort]");
     if (!control) return;

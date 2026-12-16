@@ -61,9 +61,12 @@
         <dl id="metrics" class="metrics" aria-live="polite"></dl>
         <div class="panel map-panel">
           <h3>Sales locations</h3>
-          <p class="muted">Select a city marker to filter the sales summary and results table.</p>
+          <p class="muted">Select a city marker to filter the sales summary and results table. Use the city menu above to select nearby markers individually.</p>
           <div id="map" class="map" aria-label="Map of college-town sales cities"></div>
-          <p id="map-selection" class="muted"></p>
+          <div class="actions map-actions">
+            <p id="map-selection" class="muted" aria-live="polite"></p>
+            <button id="clear-city" type="button" hidden>Clear city filter</button>
+          </div>
         </div>
         <div class="panel">
           <h3>Compare two cities</h3>

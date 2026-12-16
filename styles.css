@@ -118,3 +118,8 @@ summary {cursor:pointer;font-weight:600;color:var(--brand)}
   .chart-scale {margin-inline:37% 34%;font-size:.65rem}
   .chart-scale span:nth-child(2) {visibility:hidden}
 }
+.map-actions {padding-top:.7rem;justify-content:space-between}
+.map-actions .muted {margin:0}
+.map-dot[aria-pressed="true"] {z-index:1;box-shadow:0 0 0 .16rem var(--panel)}
+#results-status {min-height:1.3rem}
+input:invalid {border-color:var(--accent)}
