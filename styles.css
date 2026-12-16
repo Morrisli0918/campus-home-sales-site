@@ -145,3 +145,5 @@ input:invalid {border-color:var(--accent)}
   .hist-bin:nth-child(even):not(:last-of-type) .hist-bin-label {visibility:hidden}
   .hist-bin-label {font-size:.67rem}
 }
+.hist-median {position:absolute;inset-block:0;width:3px;background:var(--accent);transform:translateX(-50%);z-index:2;pointer-events:none}
+.hist-key span {display:inline-block;vertical-align:middle;width:.9rem;border-top:3px solid var(--accent);margin-right:.3rem}

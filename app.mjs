@@ -6,6 +6,7 @@ import {
 const $ = selector => document.querySelector(selector);
 const money = new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", maximumFractionDigits:0 });
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits:1 });
+const miles = new Intl.NumberFormat("en-US", { maximumFractionDigits:2 });
 const percent = new Intl.NumberFormat("en-US", { style:"percent", maximumFractionDigits:1 });
 const usd = value => value === null ? "—" : money.format(value);
 const num = value => value === null ? "—" : number.format(value);
@@ -92,6 +93,12 @@ function histogram(title, axis, values, buckets, marker = null) {
     '</div><div class="hist-bars" style="--bins:' + buckets.size + '">' + bars + medianLine +
     "</div></div>" + detail([axis,"Sales"],exact) + "</figure>";
 }
+
+const distanceBuckets = {
+  size:16,
+  index:distance => Math.min(15,Math.floor(distance)),
+  label:index => index + "–" + (index + 1),
+};
 
 const priceBuckets = {
   size:11,
@@ -249,12 +256,14 @@ function writeDynamic() {
   const campus = $("#q10-campus").value, budget = $("#q10-budget").valueAsNumber, bedroomsMin = $("#q10-bedrooms").valueAsNumber;
   const validInputs = Number.isFinite(budget) && Number.isFinite(bedroomsMin);
   const matches = validInputs ? scoped.filter(row => row.campus === campus && row.price <= budget && row.beds >= bedroomsMin) : [];
-  const distance = median(matches.map(row => row.distance).filter(Number.isFinite));
+  const distances = matches.map(row => row.distance).filter(Number.isFinite);
+  const distance = median(distances);
   writeQuestion("#q10", !validInputs ? "Enter a budget and minimum number of bedrooms." :
     matches.length ? num(matches.length) + " sales met the conditions near " + campus + ". The median distance was " +
-      num(distance) + " miles." : noSales,
-    chart("Median distance to campus","Vertical: selected campus · Horizontal: straight-line miles · Sales count in parentheses",
-      [{label:campus,value:distance,count:matches.length}],{highlighted:[{label:campus}],count:true}));
+      (distance === null ? "unavailable" : miles.format(distance) + " miles") + "." : noSales,
+    histogram("Distance to campus", "straight-line miles (0–16, 1-mile bins)", distances,distanceBuckets,distance) +
+    (distance === null ? "" : '<p class="axis hist-key"><span></span> Median: ' + miles.format(distance) +
+      " miles · " + num(matches.length) + (matches.length === 1 ? " sale" : " sales") + "</p>"));
 }
 
 const filterKeys = ["city","year","beds","basement","minPrice","maxPrice","minDistance","maxDistance"];
