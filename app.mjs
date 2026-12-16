@@ -124,8 +124,8 @@ function writeFixed() {
       { format:usd, highlighted:costly }));
   const gap = extremes(q2);
   const largest = gap[0];
-  const explanation = gap.map(row => row.label + " recorded a maximum price of " + usd(row.top) +
-    " and " + num(row.high) + " sales above " + usd(maxPrice)).join(". ");
+  const explanation = list.format(gap.map(row => row.label + " recorded a maximum price of " + usd(row.top) +
+    " and " + num(row.high) + " sales above " + usd(maxPrice)));
   writeQuestion("#q2", labels(gap) + " had the largest mean-to-median gap at " + pct(largest.value) +
     " (mean " + usd(largest.average) + ", median " + usd(largest.middle) + "). " + explanation +
     ". These high-end observations lift the mean, while the median depends on the middle of the distribution.",
@@ -455,7 +455,8 @@ function writeInsights() {
       "The cutoff is applied before calculating grouped statistics, and every distinct listing remains a separate observation.",
   ];
   $("#quality").innerHTML = paragraphs.map(text => "<p>" + escape(text) + "</p>").join("") +
-    table(["Price scope","Sales in " + affected.label,"Mean price","Median price"],[
+    "<h4>Price scope comparison for " + escape(affected.label) + "</h4>" +
+    table(["Price scope","Sales","Mean price","Median price"],[
       ["All sales",num(localAll.length),usd(affected.average),usd(affected.middle)],
       ["Valid prices",num(localValid.length),usd(localMean),usd(localMedian)],
     ]);
@@ -466,13 +467,10 @@ function setupEvents() {
     syncSliders(event.target.name);
     writeExplore();
   });
-  $("#filters").addEventListener("reset",event => {
-    if (!event.isTrusted) return;
-    queueMicrotask(() => {
+  $("#filters").addEventListener("reset",() => queueMicrotask(() => {
     syncSliders();
-      writeExplore();
-    });
-  });
+    writeExplore();
+  }));
   $("#filters").addEventListener("submit",event => event.preventDefault());
   $("#clear-city").addEventListener("click",() => {
     field("city").value = "";
@@ -483,14 +481,12 @@ function setupEvents() {
   $("#question-list").addEventListener("input",saveView);
   $("#question-list").addEventListener("change",saveView);
   window.addEventListener("popstate",() => {
-    $("#filters").reset();
+    for (const key of filterKeys) field(key).value = baseFilters[key];
     for (const key of scenarioKeys) $("#" + key).value = scenarioDefaults[key];
-    queueMicrotask(() => {
-      loadView();
-      syncSliders();
-      writeDynamic();
-      writeExplore();
-    });
+    loadView();
+    syncSliders();
+    writeDynamic();
+    writeExplore();
   });
   $("#results-table").addEventListener("click",event => {
     const control = event.target.closest("[data-sort]");

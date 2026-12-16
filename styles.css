@@ -123,3 +123,13 @@ summary {cursor:pointer;font-weight:600;color:var(--brand)}
 .map-dot[aria-pressed="true"] {z-index:1;box-shadow:0 0 0 .16rem var(--panel)}
 #results-status {min-height:1.3rem}
 input:invalid {border-color:var(--accent)}
+#insights .panel>p,#quality>p,#methods li {max-width:76ch}
+#methods li+li {margin-top:.45rem}
+#quality h4 {margin-top:1.25rem}
+@media(max-width:420px) {
+  .top-inner {gap:.55rem .75rem}
+  .brand {font-size:.93rem}
+  .top-inner nav {gap:.45rem .9rem}
+  .comparison,.metrics {gap:.45rem}
+  .map-actions {align-items:start}
+}
