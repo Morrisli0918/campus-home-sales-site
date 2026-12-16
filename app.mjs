@@ -21,7 +21,7 @@ const months = ["January","February","March","April","May","June","July","August
 const quantity = (value,word) => num(value) + " " + word + (value === 1 ? "" : "s");
 const tip = label => 'tabindex="0" data-tooltip="' + escape(label) + '" aria-label="' + escape(label) + '"';
 const noSales = "No sales match these settings.";
-let sales, scoped, cities, campuses, years, bedrooms, fixed, sortedBy = "label", ascending = true;
+let coverage, sales, scoped, cities, campuses, years, bedrooms, fixed, sortedBy = "label", ascending = true;
 
 function options(select, values, initial, anyLabel) {
   if (anyLabel) select.add(new Option(anyLabel, ""));
@@ -143,9 +143,11 @@ function rankChart(rows) {
     const names = shifted.filter(row => row[key] === rank).map(row => row.label.split(",")[0]);
     return '<span style="top:' + y(rank) + '%">' + rank + (names.length ? " " + escape(list.format(names)) : "") + "</span>";
   }).join("");
-  const lines = rows.toSorted((a,b) => Number(a.raw !== a.valid) - Number(b.raw !== b.valid)).map(row =>
-    '<line class="' + (row.raw !== row.valid ? "changed" : "") + '" x1="0" x2="100" y1="' +
-      y(row.raw) + '" y2="' + y(row.valid) + '" ' + tip(row.label + ": " + row.raw + " → " + row.valid) + "></line>").join("");
+  const lines = rows.toSorted((a,b) => Number(a.raw !== a.valid) - Number(b.raw !== b.valid)).map(row => {
+    const ends = 'x1="0" x2="100" y1="' + y(row.raw) + '" y2="' + y(row.valid) + '"';
+    return '<g role="img" class="' + (row.raw !== row.valid ? "changed" : "") + '" ' +
+      tip(row.label + ": " + row.raw + " → " + row.valid) + '><line class="hit" ' + ends + '></line><line ' + ends + "></line></g>";
+  }).join("");
   return '<figure><h4>City ranks by mean sale price</h4><p class="axis">Rank 1 is the highest mean sale price.</p>' +
     legend([["neutral","Same rank"],["accent","Changed rank"]]) +
     '<div class="rank-headings"><strong>All sales</strong><strong>Valid prices</strong></div><div class="rank-grid">' +
@@ -282,7 +284,8 @@ function writeDynamic() {
   const peak = extremes(monthly);
   writeQuestion("#q9", peak[0].value ? city + " recorded the most sales in " + labels(peak) +
     " (" + quantity(peak[0].value,"sale") + (peak.length > 1 ? " each" : "") + ") in " + year + "." : noSales,
-    (year === 2026 ? '<p class="muted">The data were collected in March 2026. The 2026 results cover only part of the year.</p>' : "") +
+    (year === coverage.first.year ? '<p class="muted">Recorded sales begin on ' + coverage.first.text + ", so earlier months of " + year + " show zero.</p>" :
+      year === coverage.last.year ? '<p class="muted">Recorded sales end on ' + coverage.last.text + ", so later months of " + year + " show zero.</p>" : "") +
     lineChart("Monthly sales in " + escape(city) + ", " + year, monthly, peak[0].value ? peak : []),
     detail(["Month","Sales"],monthly.map(row => [row.label,num(row.value)])));
 
@@ -446,7 +449,7 @@ function writeExplore(focused = false) {
 
 function mapLocations() {
   return [...groupBy(sales,"city")].map(([name,rows]) => ({
-    name, latitude:median(rows.map(row => row.latitude).filter(Number.isFinite)),
+    name, campus:rows[0].campus, latitude:median(rows.map(row => row.latitude).filter(Number.isFinite)),
     longitude:median(rows.map(row => row.longitude).filter(Number.isFinite)),
   })).filter(place => place.latitude !== null && place.longitude !== null);
 }
@@ -522,7 +525,7 @@ function renderMap() {
   $("#map").classList.remove("map-grid");
   $("#map").replaceChildren();
   const L = window.L;
-  mapView = L.map("map",{scrollWheelZoom:false,maxZoom:14,zoomAnimation:false});
+  mapView = L.map("map",{scrollWheelZoom:false,doubleClickZoom:false,maxZoom:14,zoomAnimation:false});
   const bounds = L.latLngBounds(locations.map(place => [place.latitude,place.longitude]));
   resetMapView = () => {
     mapView.stop();
@@ -541,33 +544,34 @@ function renderMap() {
   tiles.on("tileerror",() => failures++);
   tiles.on("load",() => {
     if (!successes && failures >= 2) {
-      tiles.remove();
       $("#map").classList.add("map-grid");
+      setTimeout(() => tiles.remove(),0);
     }
   });
   tiles.addTo(mapView);
 
   const coordinate = marker => marker.layer.getLatLng();
   const position = marker => mapView.latLngToContainerPoint(coordinate(marker));
-  mapMarkers = locations.map(({name,latitude,longitude}) => {
+  mapMarkers = locations.map(({name,campus,latitude,longitude}) => {
     const layer = L.circleMarker([latitude,longitude]).addTo(mapView);
     layer.bindTooltip(escape(name));
-    const marker = {name,layer};
+    const marker = {name,campus,layer};
     layer.on("click",() => {
       const neighbors = nearbyMarkers(mapMarkers,marker,position);
       if (!neighbors.length) {
         chooseCity(name);
         return;
       }
-      const group = [marker,...neighbors];
+      const local = mapMarkers.filter(other => other.campus === campus);
+      const group = local.length > 1 ? local : [marker,...neighbors];
+      const groupBounds = L.latLngBounds(group.map(coordinate));
+      const separated = zoom => group.every(place => !nearbyMarkers(mapMarkers,place,item =>
+        mapView.project(coordinate(item),zoom)).length);
       const max = mapView.getMaxZoom();
       let zoom = mapView.getZoom() + 1;
-      while (zoom < max && group.some(place =>
-        nearbyMarkers(group,place,item => mapView.project(coordinate(item),zoom)).length)) zoom++;
-      const groupBounds = L.latLngBounds(group.map(coordinate));
-      const fittingZoom = mapView.getBoundsZoom(groupBounds,false,L.point(48,48));
-      const nextZoom = Math.min(zoom,max,Math.max(mapView.getZoom() + 1,fittingZoom));
-      mapView.setView(groupBounds.getCenter(),nextZoom,{animate:false});
+      while (zoom < max && !separated(zoom)) zoom++;
+      const fitting = mapView.getBoundsZoom(groupBounds,false,L.point(48,48));
+      mapView.setView(groupBounds.getCenter(),Math.max(mapView.getZoom() + 1,Math.min(zoom,fitting)),{animate:false});
     });
     const element = layer.getElement();
     element.setAttribute("tabindex","0");
@@ -714,10 +718,38 @@ $("#theme").addEventListener("click",() => {
 });
 $("#retry").addEventListener("click",() => location.reload());
 
+function* csvRecords(text) {
+  let start = 0, quoted = false;
+  for (let index = 0; index <= text.length; index++) {
+    if (text[index] === '"') quoted = !quoted;
+    else if (index === text.length || (text[index] === "\n" && !quoted)) {
+      const line = text.slice(start,index).replace(/\r$/,"");
+      if (line) yield line;
+      start = index + 1;
+    }
+  }
+}
+
+function salesCoverage(source) {
+  const column = source.slice(0,source.indexOf("\n")).split(",").indexOf("sale_date");
+  let first = "9999", last = "";
+  for (const line of csvRecords(source)) {
+    const date = line.match(/(?:"(?:[^"]|"")*"|[^,]*)(?:,|$)/g)[column].slice(0,10);
+    if (!/^\d{4}-/.test(date)) continue;
+    if (date < first) first = date;
+    if (date > last) last = date;
+  }
+  const describe = date => ({year:Number(date.slice(0,4)),
+    text:new Date(date + "T00:00:00Z").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric",timeZone:"UTC"})});
+  return {first:describe(first),last:describe(last)};
+}
+
 async function initialize() {
   const response = await fetch("data/college_town_home_sales.csv");
   if (!response.ok) throw new Error("Sales download returned HTTP " + response.status);
-  sales = parseSales(await response.text());
+  const source = await response.text();
+  sales = parseSales(source);
+  coverage = salesCoverage(source);
   scoped = sales.filter(inPriceScope);
   cities = [...groupBy(sales,"city").keys()].sort();
   campuses = [...groupBy(sales,"campus").keys()].sort();

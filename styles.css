@@ -142,7 +142,7 @@ input:invalid {border-color:var(--accent)}
 .hist-bar[data-count="0"] {background:transparent}
 .hist-bin-label {position:absolute;top:100%;padding-top:.25rem;font-size:.74rem;color:var(--muted);line-height:1;white-space:nowrap}
 @media(max-width:540px) {
-  .hist-bin:nth-child(even):not(:last-of-type) .hist-bin-label {visibility:hidden}
+  .hist-bin:nth-child(even) .hist-bin-label {visibility:hidden}
   .hist-bin-label {font-size:.67rem}
 }
 .hist-median {position:absolute;inset-block:0;width:3px;background:var(--accent);transform:translateX(-50%);z-index:2;pointer-events:none}
@@ -166,7 +166,10 @@ input:invalid {border-color:var(--accent)}
 .rank-grid {display:grid;grid-template-columns:minmax(5.6rem,1fr) minmax(0,4fr) minmax(5.6rem,1fr);height:25.5rem;margin:.7rem 0 1.2rem}
 .rank-grid svg {width:100%;height:100%;overflow:visible}
 .rank-grid line {stroke:var(--bar);stroke-width:2;vector-effect:non-scaling-stroke;cursor:help}
-.rank-grid .changed,.rank-grid line:focus,.rank-grid line:hover {stroke:var(--accent);stroke-width:3}
+.rank-grid .changed line,.rank-grid g:focus line,.rank-grid g:hover line {stroke:var(--accent);stroke-width:3}
+.rank-grid g:focus {outline:none}
+.rank-grid g:focus-visible line {stroke:var(--focus);stroke-width:5}
+.rank-grid g line.hit {stroke:transparent;stroke-width:16}
 .rank-labels {position:relative;font-size:.75rem;line-height:1}
 .rank-labels span {position:absolute;left:.35rem;right:0;transform:translateY(-50%)}
 .rank-labels.left span {left:0;right:.35rem;text-align:right}
