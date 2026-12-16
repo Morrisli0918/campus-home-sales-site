@@ -148,3 +148,31 @@ input:invalid {border-color:var(--accent)}
 .hist-median {position:absolute;inset-block:0;width:3px;background:var(--accent);transform:translateX(-50%);z-index:2;pointer-events:none}
 .hist-key span {display:inline-block;vertical-align:middle;width:.9rem;border-top:3px solid var(--accent);margin-right:.3rem}
 .map-grid {background:repeating-linear-gradient(0deg,transparent 0 24%,var(--border) 24% 24.4%),repeating-linear-gradient(90deg,var(--soft) 0 24%,var(--border) 24% 24.4%)}
+.chart-tooltip {position:fixed;z-index:1200;max-width:min(22rem,calc(100vw - 16px));padding:.4rem .65rem;border:1px solid var(--border);border-radius:.5rem;background:var(--panel);color:var(--ink);box-shadow:0 .2rem .65rem #0003;font-size:.82rem;line-height:1.25;pointer-events:none}
+.chart-legend {display:flex;flex-wrap:wrap;gap:.45rem 1rem;list-style:none;padding:0;margin:.6rem 0;font-size:.82rem;color:var(--muted)}
+.chart-legend li {display:flex;align-items:center;gap:.3rem}
+.chart-legend span {display:block;width:.9rem;height:.55rem;border-radius:.1rem;background:var(--bar)}
+.chart-legend .secondary {background:var(--alt)}
+.chart-legend .accent {background:var(--accent)}
+.monthly {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:.5rem;max-width:50rem;padding:.6rem 0 1.4rem}
+.monthly .hist-y {height:12rem}
+.monthly-track {position:relative;height:12rem;background:repeating-linear-gradient(to top,transparent 0 calc(25% - 1px),var(--grid) calc(25% - 1px) 25%)}
+.monthly-track svg {display:block;width:100%;height:100%;overflow:visible}
+.monthly-track polyline {fill:none;stroke:var(--brand);stroke-width:2;vector-effect:non-scaling-stroke}
+.monthly-track button.month-point {position:absolute;width:14px;height:14px;padding:0;transform:translate(-50%,-50%);border:2px solid var(--panel);border-radius:50%;background:var(--bar)}
+.monthly-track button.highlight {background:var(--accent)}
+.month-labels {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));text-align:center;margin-top:.5rem;font-size:clamp(11px,1.5vw,14px);color:var(--muted)}
+.rank-headings {display:flex;justify-content:space-between;margin:.8rem 0 .5rem;font-size:.9rem}
+.rank-grid {display:grid;grid-template-columns:minmax(5.6rem,1fr) minmax(0,4fr) minmax(5.6rem,1fr);height:25.5rem;margin:.7rem 0 1.2rem}
+.rank-grid svg {width:100%;height:100%;overflow:visible}
+.rank-grid line {stroke:var(--bar);stroke-width:2;vector-effect:non-scaling-stroke;cursor:help}
+.rank-grid .changed,.rank-grid line:focus,.rank-grid line:hover {stroke:var(--accent);stroke-width:3}
+.rank-labels {position:relative;font-size:.75rem;line-height:1}
+.rank-labels span {position:absolute;left:.35rem;right:0;transform:translateY(-50%)}
+.rank-labels.left span {left:0;right:.35rem;text-align:right}
+#compare-controls {margin-bottom:1rem}
+@media(min-width:950px) {#filters>.controls {grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:540px) {
+  .month-labels span:nth-child(even):not(:last-child) {visibility:hidden}
+  .rank-grid {grid-template-columns:5.6rem minmax(0,1fr) 5.6rem}
+}

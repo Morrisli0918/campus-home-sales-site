@@ -7,6 +7,7 @@ const $ = selector => document.querySelector(selector);
 const money = new Intl.NumberFormat("en-US", { style:"currency", currency:"USD", maximumFractionDigits:0 });
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits:1 });
 const miles = new Intl.NumberFormat("en-US", { maximumFractionDigits:2 });
+const oneDecimalPercent = new Intl.NumberFormat("en-US", { style:"percent", minimumFractionDigits:1, maximumFractionDigits:1 });
 const percent = new Intl.NumberFormat("en-US", { style:"percent", maximumFractionDigits:1 });
 const usd = value => value === null ? "—" : money.format(value);
 const num = value => value === null ? "—" : number.format(value);
@@ -17,6 +18,8 @@ const escape = value => String(value).replace(/[&<>"']/g, character => ({
 const list = new Intl.ListFormat("en-US");
 const labels = rows => list.format(rows.map(row => row.label));
 const months = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+const quantity = (value,word) => num(value) + " " + word + (value === 1 ? "" : "s");
+const tip = label => 'tabindex="0" data-tooltip="' + escape(label) + '" aria-label="' + escape(label) + '"';
 const noSales = "No sales match these settings.";
 let sales, scoped, cities, campuses, years, bedrooms, fixed, sortedBy = "label", ascending = true;
 
@@ -63,7 +66,7 @@ function chart(title, axis, rows, { kind = "bars", format = num, highlighted = [
     }
     const caption = format(row.value) + (other ? " / " + format(secondaryValue) : "");
     const unit = count ? ' <span class="counts">(' + num(row.count) + ")</span>" : "";
-    return '<div class="chart-row" title="' + escape(row.label + ": " + caption) + '"><span class="chart-name">' +
+    return '<div class="chart-row" ' + tip(row.label + ": " + caption + (count ? ", " + quantity(row.count,"sale") : "")) + '><span class="chart-name">' +
       escape(row.label) + '</span><span aria-hidden="true" class="chart-track ' + kind + '">' + marks +
       '</span><span class="chart-value">' + caption + unit + "</span></div>";
   }).join("");
@@ -81,11 +84,11 @@ function histogram(title, axis, values, buckets, marker = null) {
   const bars = counts.map((count,index) => {
     const label = buckets.label(index);
     return '<div class="hist-bin"><span class="hist-bar" data-count="' + count +
-      '" style="height:' + (count / max * 100) + '%" tabindex="0" title="' +
-      escape(label + ": " + num(count) + (count === 1 ? " sale" : " sales")) +
-      '"></span><span class="hist-bin-label">' + escape(label) + "</span></div>";
+      '" style="height:' + (count / max * 100) + '%" ' +
+      tip(label + ": " + quantity(count,"sale")) +
+      '></span><span class="hist-bin-label">' + escape(label) + "</span></div>";
   }).join("");
-  const exact = counts.map((count,index) => [buckets.label(index),num(count)]);
+  const exact = counts.map((count,index) => [(buckets.range || buckets.label)(index),num(count)]);
   const ticks = [max, max / 2, 0].map(value => "<span>" + num(value) + "</span>").join("");
   const medianLine = marker === null ? "" : '<span class="hist-median" style="left:' +
     (marker / buckets.size * 100) + '%" aria-hidden="true"></span>';
@@ -103,28 +106,51 @@ const distanceBuckets = {
 const priceBuckets = {
   size:11,
   index:price => Math.min(10,Math.floor(price / 100000)),
+  range:index => index === 10 ? "$1,000,000 and above" : usd(index * 100000) + "–" + usd((index + 1) * 100000 - 1),
   label:index => index === 10 ? "$1M+" : "$" + index * 100 + "k",
 };
 
+
+function legend(items) {
+  return '<ul class="chart-legend">' + items.map(([style,label]) =>
+    '<li><span class="' + style + '"></span>' + label + "</li>").join("") + "</ul>";
+}
+
 function lineChart(title, rows, highlighted) {
   const active = new Set(highlighted.map(row => row.label));
-  const highest = Math.max(4, ...rows.map(row => row.value));
-  const top = Math.ceil(highest / 4) * 4;
-  const x = index => 53 + 54 * index;
-  const y = value => 226 - 192 * value / top;
-  const grid = Array.from({ length:5 }, (_, index) => {
-    const value = index * top / 4;
-    return '<line class="grid" x1="53" x2="648" y1="' + y(value) + '" y2="' + y(value) +
-      '"></line><text x="45" text-anchor="end" y="' + (y(value) + 4) + '">' + num(value) + "</text>";
-  }).join("");
-  const points = rows.map((row, index) => x(index) + "," + y(row.value)).join(" ");
-  const markers = rows.map((row, index) => '<circle class="' + (active.has(row.label) ? "highlight" : "") +
-    '" cx="' + x(index) + '" cy="' + y(row.value) + '" r="' + (active.has(row.label) ? 6 : 4) +
-    '"><title>' + row.label + ": " + num(row.value) + ' sales</title></circle><text x="' + x(index) +
-    '" y="249" text-anchor="middle">' + row.label.slice(0,3) + "</text>").join("");
+  const top = Math.ceil(Math.max(4,...rows.map(row => row.value)) / 4) * 4;
+  const x = index => (index + 0.5) * 100 / rows.length;
+  const y = value => 100 - 100 * value / top;
+  const points = rows.map((row,index) => x(index) + "," + y(row.value)).join(" ");
+  const markers = rows.map((row,index) => '<button type="button" class="month-point' +
+    (active.has(row.label) ? " highlight" : "") + '" style="left:' + x(index) + "%;top:" + y(row.value) +
+    '%" ' + tip(row.label + ": " + quantity(row.value,"sale")) + "></button>").join("");
+  const ticks = [top,top / 2,0].map(value => "<span>" + num(value) + "</span>").join("");
+  const monthLabels = rows.map(row => "<span>" + row.label.slice(0,3) + "</span>").join("");
   return "<figure><h4>" + title + '</h4><p class="axis">Horizontal: closing month · Vertical: sales</p>' +
-    '<svg class="line-plot" viewBox="0 0 675 260" role="img" aria-label="Line chart of monthly sales; exact values are below">' +
-    grid + '<polyline class="series" points="' + points + '"></polyline>' + markers + "</svg></figure>";
+    '<div class="monthly"><div class="hist-y" aria-hidden="true">' + ticks + '</div><div class="monthly-body">' +
+    '<div class="monthly-track"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
+    '<polyline points="' + points + '"></polyline></svg>' + markers + '</div><div class="month-labels">' +
+    monthLabels + "</div></div></div></figure>";
+}
+
+function rankChart(rows) {
+  const last = Math.max(...rows.flatMap(row => [row.raw,row.valid]));
+  const y = rank => 100 * (rank - 1) / (last - 1);
+  const shifted = rows.filter(row => row.raw !== row.valid);
+  const labelsFor = key => Array.from({length:last},(_,index) => {
+    const rank = index + 1;
+    const names = shifted.filter(row => row[key] === rank).map(row => row.label.split(",")[0]);
+    return '<span style="top:' + y(rank) + '%">' + rank + (names.length ? " " + escape(list.format(names)) : "") + "</span>";
+  }).join("");
+  const lines = rows.toSorted((a,b) => Number(a.raw !== a.valid) - Number(b.raw !== b.valid)).map(row =>
+    '<line class="' + (row.raw !== row.valid ? "changed" : "") + '" x1="0" x2="100" y1="' +
+      y(row.raw) + '" y2="' + y(row.valid) + '" ' + tip(row.label + ": " + row.raw + " → " + row.valid) + "></line>").join("");
+  return '<figure><h4>City ranks by mean sale price</h4><p class="axis">Rank 1 is the highest mean sale price.</p>' +
+    legend([["neutral","Same rank"],["accent","Changed rank"]]) +
+    '<div class="rank-headings"><strong>All sales</strong><strong>Valid prices</strong></div><div class="rank-grid">' +
+    '<div class="rank-labels left">' + labelsFor("raw") + '</div><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-label="Rank changes">' +
+    lines + '</svg><div class="rank-labels">' + labelsFor("valid") + "</div></div></figure>";
 }
 
 const titles = [
@@ -161,11 +187,18 @@ function writeFixed() {
       { format:usd, highlighted:costly }));
   const gap = extremes(q2);
   const largest = gap[0];
-  const explanation = list.format(gap.map(row => row.label + " recorded a maximum price of " + usd(row.top) +
-    " and " + num(row.high) + " sales above " + usd(maxPrice)));
+  const explanation = gap.map(row => {
+    const prices = sales.filter(sale => sale.city === row.label && Number.isFinite(sale.price)).map(sale => sale.price);
+    prices.splice(prices.indexOf(row.top),1);
+    const adjustedMedian = median(prices);
+    const adjustedMean = prices.reduce((total,price) => total + price,0) / prices.length;
+    const adjustedGap = (adjustedMean - adjustedMedian) / adjustedMedian;
+    return row.label + " included a " + usd(row.top) +
+      " sale. Removing that one sale lowers the gap from " + pct(row.value) + " to " + oneDecimalPercent.format(adjustedGap) + ".";
+  }).join(" ");
   writeQuestion("#q2", labels(gap) + " had the largest mean-to-median gap at " + pct(largest.value) +
-    " (mean " + usd(largest.average) + ", median " + usd(largest.middle) + "). " + explanation +
-    ". These high-end observations lift the mean, while the median depends on the middle of the distribution.",
+    " (mean " + usd(largest.average) + ", median " + usd(largest.middle) + "). " + explanation,
+    legend([["neutral","Mean"],["secondary","Median"],["accent","Largest gap city’s mean"]]) +
     chart("Mean and median sale price by city", "Vertical: city · Horizontal: price (USD) · Upper bar: mean · Lower bar: median", q2.map(row =>
       ({ ...row, value:row.average })), { kind:"paired", format:usd, highlighted:gap, other:row => row.middle }),
     detail(["City","Mean","Median","Gap"], q2.map(row => [row.label,usd(row.average),usd(row.middle),pct(row.value)])));
@@ -173,8 +206,7 @@ function writeFixed() {
   const shifts = changes.map(row => row.label + " " + (row.valid < row.raw ? "rose" : "fell") + " " + Math.abs(row.raw-row.valid) +
     (Math.abs(row.raw-row.valid) === 1 ? " place" : " places") + " (" + row.raw + " to " + row.valid + ")");
   writeQuestion("#q3", shifts.length ? shifts.join(". ") + "." : "No cities changed rank.",
-    chart("City ranks by mean sale price", "Vertical: city · Horizontal: rank (1 is highest) · Upper bar: all rows · Lower bar: valid prices",
-      q3.map(row => ({ ...row, value:row.raw })), { kind:"paired", highlighted:changes, other:row => row.valid }),
+    rankChart(q3),
     detail(["City","All sales rank","Valid-price rank","Positions gained"], q3.map(row =>
       [row.label,num(row.raw),num(row.valid),num(row.raw-row.valid)])));
   const gain = extremes(q4);
@@ -229,9 +261,9 @@ function writeDynamic() {
   const beds = Number($("#q7-bedrooms").value);
   const prices = summarize(cities,scoped.filter(row => row.beds === beds),"city","price");
   const cheap = extremes(prices,"lowest");
-  writeQuestion("#q7", cheap.length ? labels(cheap) + " had the lowest median for homes with " + beds + " bedrooms: " +
-    usd(cheap[0].value) + ". " + list.format(cheap.map(row => row.label + " had " + num(row.count) + " sales")) + "." : noSales,
-    chart("Median price by city for " + beds + " bedrooms","Vertical: city · Horizontal: sale price (USD) · Counts in parentheses",
+  writeQuestion("#q7", cheap.length ? labels(cheap) + " had the lowest median for homes with " + quantity(beds,"bedroom") + ": " +
+    usd(cheap[0].value) + ". " + list.format(cheap.map(row => row.label + " had " + quantity(row.count,"sale"))) + "." : noSales,
+    chart("Median price by city for " + quantity(beds,"bedroom"),"Vertical: city · Horizontal: sale price (USD) · Counts in parentheses",
       prices.toSorted((a,b) => (a.value ?? Infinity)-(b.value ?? Infinity)),{ format:usd,highlighted:cheap,count:true }));
 
   const low = $("#q8-minimum").valueAsNumber, high = $("#q8-maximum").valueAsNumber;
@@ -240,7 +272,7 @@ function writeDynamic() {
   const quickest = extremes(timing,"lowest");
   const timingAnswer = !goodRange ? "Enter both price limits with the minimum at or below the maximum." :
     quickest.length ? labels(quickest) + " had the shortest median in the selected price range at " +
-    num(quickest[0].value) + " days. " + list.format(quickest.map(row => row.label + " had " + num(row.count) + " sales with both dates")) + "." : noSales;
+    num(quickest[0].value) + " days. " + list.format(quickest.map(row => row.label + " had " + quantity(row.count,"sale") + " with both dates")) + "." : noSales;
   writeQuestion("#q8", timingAnswer, chart("Median days on market within the price range",
     "Vertical: city · Horizontal: listing-to-contract days · Counts in parentheses",
     timing.toSorted((a,b) => (a.value ?? Infinity)-(b.value ?? Infinity)),{highlighted:quickest,count:true}));
@@ -249,7 +281,8 @@ function writeDynamic() {
   const monthly = monthlySales(sales,city,year,months);
   const peak = extremes(monthly);
   writeQuestion("#q9", peak[0].value ? city + " recorded the most sales in " + labels(peak) +
-    " (" + num(peak[0].value) + " sales" + (peak.length > 1 ? " each" : "") + ") in " + year + "." : noSales,
+    " (" + quantity(peak[0].value,"sale") + (peak.length > 1 ? " each" : "") + ") in " + year + "." : noSales,
+    (year === 2026 ? '<p class="muted">The data were collected in March 2026. The 2026 results cover only part of the year.</p>' : "") +
     lineChart("Monthly sales in " + escape(city) + ", " + year, monthly, peak[0].value ? peak : []),
     detail(["Month","Sales"],monthly.map(row => [row.label,num(row.value)])));
 
@@ -259,11 +292,11 @@ function writeDynamic() {
   const distances = matches.map(row => row.distance).filter(Number.isFinite);
   const distance = median(distances);
   writeQuestion("#q10", !validInputs ? "Enter a budget and minimum number of bedrooms." :
-    matches.length ? num(matches.length) + " sales met the conditions near " + campus + ". The median distance was " +
+    matches.length ? quantity(matches.length,"sale") + " met the conditions near " + campus + ". The median distance was " +
       (distance === null ? "unavailable" : miles.format(distance) + " miles") + "." : noSales,
     histogram("Distance to campus", "straight-line miles (0–16, 1-mile bins)", distances,distanceBuckets,distance) +
     (distance === null ? "" : '<p class="axis hist-key"><span></span> Median: ' + miles.format(distance) +
-      " miles · " + num(matches.length) + (matches.length === 1 ? " sale" : " sales") + "</p>"));
+      " miles · " + quantity(matches.length,"sale") + "</p>"));
 }
 
 const filterKeys = ["city","year","beds","basement","minPrice","maxPrice","minDistance","maxDistance"];
@@ -344,7 +377,7 @@ function writeCompare(rows) {
   $("#compare").innerHTML = ["#compare-first","#compare-second"].map(id => {
     const name = $(id).value, sales = groups.get(name) || [];
     return "<div><h4>" + escape(name) + "</h4><strong>" + usd(median(sales.map(row => row.price))) +
-      '</strong><span class="muted">Median sale price · ' + num(sales.length) + " sales</span></div>";
+      '</strong><span class="muted">Median sale price · ' + quantity(sales.length,"sale") + "</span></div>";
   }).join("");
 }
 
@@ -360,7 +393,7 @@ function writeResults(rows, focused) {
   grouped.sort((a,b) => order * (sortedBy === "label" ?
     a.label.localeCompare(b.label) : a[sortedBy]-b[sortedBy]) || a.label.localeCompare(b.label));
   $("#results-status").textContent = validationMessage() || (rows.length
-    ? num(rows.length) + " sales across " + grouped.length + (grouped.length === 1 ? " city." : " cities.") : noSales);
+    ? quantity(rows.length,"sale") + " across " + grouped.length + (grouped.length === 1 ? " city." : " cities.") : noSales);
   const headers = [["label","City"],["value","Median price"],["count","Sales"]];
   const header = headers.map(([key,title]) => {
     const sort = key === sortedBy ? ' aria-sort="' + (ascending ? "ascending" : "descending") + '"' : "";
@@ -489,9 +522,13 @@ function renderMap() {
   $("#map").classList.remove("map-grid");
   $("#map").replaceChildren();
   const L = window.L;
-  mapView = L.map("map",{scrollWheelZoom:false,maxZoom:14});
+  mapView = L.map("map",{scrollWheelZoom:false,maxZoom:14,zoomAnimation:false});
   const bounds = L.latLngBounds(locations.map(place => [place.latitude,place.longitude]));
-  resetMapView = () => mapView.fitBounds(bounds,{padding:[20,20],maxZoom:6,animate:false});
+  resetMapView = () => {
+    mapView.stop();
+    mapView.invalidateSize({pan:false,animate:false});
+    mapView.fitBounds(bounds,{padding:[20,20],maxZoom:6,animate:false});
+  };
   resetMapView();
 
   const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -527,8 +564,10 @@ function renderMap() {
       let zoom = mapView.getZoom() + 1;
       while (zoom < max && group.some(place =>
         nearbyMarkers(group,place,item => mapView.project(coordinate(item),zoom)).length)) zoom++;
-      const center = L.latLngBounds(group.map(coordinate)).getCenter();
-      mapView.setView(center,Math.min(zoom,max),{animate:false});
+      const groupBounds = L.latLngBounds(group.map(coordinate));
+      const fittingZoom = mapView.getBoundsZoom(groupBounds,false,L.point(48,48));
+      const nextZoom = Math.min(zoom,max,Math.max(mapView.getZoom() + 1,fittingZoom));
+      mapView.setView(groupBounds.getCenter(),nextZoom,{animate:false});
     });
     const element = layer.getElement();
     element.setAttribute("tabindex","0");
@@ -575,6 +614,47 @@ function writeInsights() {
     ]);
 }
 
+
+function setupTooltips() {
+  const box = document.createElement("div");
+  box.className = "chart-tooltip";
+  box.id = "chart-tooltip";
+  box.setAttribute("role","tooltip");
+  box.hidden = true;
+  document.body.append(box);
+  let target;
+  const hide = () => {
+    target?.removeAttribute("aria-describedby");
+    target = null;
+    box.hidden = true;
+  };
+  const show = element => {
+    hide();
+    target = element;
+    target.setAttribute("aria-describedby",box.id);
+    box.textContent = element.dataset.tooltip;
+    box.hidden = false;
+    const rect = element.getBoundingClientRect();
+    const x = rect.left + rect.width / 2 - box.offsetWidth / 2;
+    box.style.left = Math.max(8,Math.min(x,innerWidth-box.offsetWidth-8)) + "px";
+    box.style.top = (rect.top > box.offsetHeight + 10 ? rect.top-box.offsetHeight-8 : rect.bottom+8) + "px";
+  };
+  const trigger = event => event.target.closest?.("[data-tooltip]");
+  document.addEventListener("pointerover",event => {
+    const next = trigger(event);
+    if (next && next !== target) show(next);
+  });
+  document.addEventListener("pointerout",event => {
+    const next = trigger(event);
+    if (next === target && !target?.contains(event.relatedTarget) && target !== document.activeElement) hide();
+  });
+  document.addEventListener("focusin",event => {const next = trigger(event); if (next) show(next);});
+  document.addEventListener("focusout",event => {if (trigger(event) === target) hide();});
+  document.addEventListener("click",event => {const next = trigger(event); if (next) show(next); else hide();});
+  document.addEventListener("keydown",event => {if (event.key === "Escape") hide();});
+  window.addEventListener("scroll",hide,{passive:true});
+  window.addEventListener("resize",hide);
+}
 function setupEvents() {
   $("#filters").addEventListener("input",event => {
     syncSliders(event.target.name);
@@ -655,6 +735,7 @@ async function initialize() {
   loadView();
   syncSliders();
   setupEvents();
+  setupTooltips();
   writeFixed();
   writeDynamic();
   writeInsights();
