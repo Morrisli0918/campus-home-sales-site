@@ -147,3 +147,4 @@ input:invalid {border-color:var(--accent)}
 }
 .hist-median {position:absolute;inset-block:0;width:3px;background:var(--accent);transform:translateX(-50%);z-index:2;pointer-events:none}
 .hist-key span {display:inline-block;vertical-align:middle;width:.9rem;border-top:3px solid var(--accent);margin-right:.3rem}
+.map-grid {background:repeating-linear-gradient(0deg,transparent 0 24%,var(--border) 24% 24.4%),repeating-linear-gradient(90deg,var(--soft) 0 24%,var(--border) 24% 24.4%)}

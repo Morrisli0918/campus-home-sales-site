@@ -272,7 +272,7 @@ const scenarioKeys = ["compare-first","compare-second","q7-bedrooms","q8-minimum
 const field = name => $("#filters").elements.namedItem(name);
 const baseFilters = { city:"",year:"",beds:"",basement:"",minPrice:String(minPrice),maxPrice:String(maxPrice),
   minDistance:"0",maxDistance:"16" };
-let scenarioDefaults, mapView, mapMarkers = [];
+let scenarioDefaults, mapView, resetMapView, mapMarkers = [];
 
 function filterNumber(key) {
   return field(key).value === "" ? Number(baseFilters[key]) : field(key).valueAsNumber;
@@ -418,21 +418,63 @@ function mapLocations() {
   })).filter(place => place.latitude !== null && place.longitude !== null);
 }
 
+
+const markerSpacing = 20;
+
+function nearbyMarkers(markers, selected, pointOf) {
+  const point = pointOf(selected);
+  return markers.filter(marker => marker !== selected && point.distanceTo(pointOf(marker)) < markerSpacing);
+}
+
 function fallbackMap(locations) {
+  $("#map").classList.add("map-grid");
   $("#map").innerHTML = '<div class="map-fallback"></div><p class="map-caption">City locations · Longitude / latitude</p>';
-  mapMarkers = locations.map(({name,latitude,longitude}) => {
+  const grid = $(".map-fallback");
+  let view = {latitude:37,longitude:-98,scale:1};
+  const position = ({latitude,longitude}) => ({
+    x:50 + (longitude-view.longitude) * view.scale * 86 / 54,
+    y:50 - (latitude-view.latitude) * view.scale * 80 / 22,
+  });
+  const pixel = marker => {
+    const {x,y} = position(marker);
+    return {distanceTo:other => Math.hypot((x-other.x)*grid.clientWidth/100,(y-other.y)*grid.clientHeight/100),x,y};
+  };
+  const draw = () => {
+    mapMarkers.forEach(marker => {
+      const {x,y} = position(marker);
+      marker.element.style.left = x + "%";
+      marker.element.style.top = y + "%";
+      marker.element.hidden = x < 2 || x > 98 || y < 2 || y > 98;
+    });
+    updateMarkers();
+  };
+  mapMarkers = locations.map(location => {
     const element = document.createElement("button");
     element.type = "button";
     element.className = "map-dot";
-    element.title = name;
-    element.setAttribute("aria-label",name);
-    element.style.left = (7 + (longitude + 125) / 54 * 86) + "%";
-    element.style.top = (7 + (48 - latitude) / 22 * 80) + "%";
-    element.addEventListener("click",() => chooseCity(name));
-    $(".map-fallback").append(element);
-    return {name,element};
+    element.setAttribute("aria-label",location.name);
+    const marker = {...location,element};
+    element.addEventListener("click",event => {
+      const neighbors = event.detail ? nearbyMarkers(mapMarkers,marker,pixel) : [];
+      if (!neighbors.length) {
+        chooseCity(location.name);
+        return;
+      }
+      const group = [marker,...neighbors];
+      view.longitude = (Math.min(...group.map(place=>place.longitude)) + Math.max(...group.map(place=>place.longitude))) / 2;
+      view.latitude = (Math.min(...group.map(place=>place.latitude)) + Math.max(...group.map(place=>place.latitude))) / 2;
+      do { view.scale *= 1.4; } while (view.scale < 80 &&
+        group.some(place => nearbyMarkers(group,place,pixel).length));
+      draw();
+    });
+    grid.append(element);
+    return marker;
   });
-  updateMarkers();
+  resetMapView = () => {
+    view = {latitude:37,longitude:-98,scale:1};
+    draw();
+  };
+  draw();
 }
 
 function renderMap() {
@@ -444,23 +486,50 @@ function renderMap() {
     return;
   }
   if (mapView) return;
+  $("#map").classList.remove("map-grid");
   $("#map").replaceChildren();
   const L = window.L;
-  mapView = L.map("map",{ scrollWheelZoom:false });
-  mapView.fitBounds(L.latLngBounds(locations.map(place => [place.latitude,place.longitude])),{padding:[20,20],maxZoom:6});
-  const points = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  mapView = L.map("map",{scrollWheelZoom:false,maxZoom:14});
+  const bounds = L.latLngBounds(locations.map(place => [place.latitude,place.longitude]));
+  resetMapView = () => mapView.fitBounds(bounds,{padding:[20,20],maxZoom:6,animate:false});
+  resetMapView();
+
+  const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    maxZoom:12,
-  }).addTo(mapView);
-  points.once("tileerror",() => {
-    mapView.remove();
-    mapView = null;
-    fallbackMap(locations);
+    maxNativeZoom:12,maxZoom:14,
   });
+  let successes = 0;
+  let failures = 0;
+  tiles.on("tileload",() => successes++);
+  tiles.on("tileerror",() => failures++);
+  tiles.on("load",() => {
+    if (!successes && failures >= 2) {
+      tiles.remove();
+      $("#map").classList.add("map-grid");
+    }
+  });
+  tiles.addTo(mapView);
+
+  const coordinate = marker => marker.layer.getLatLng();
+  const position = marker => mapView.latLngToContainerPoint(coordinate(marker));
   mapMarkers = locations.map(({name,latitude,longitude}) => {
     const layer = L.circleMarker([latitude,longitude]).addTo(mapView);
     layer.bindTooltip(escape(name));
-    layer.on("click",() => chooseCity(name));
+    const marker = {name,layer};
+    layer.on("click",() => {
+      const neighbors = nearbyMarkers(mapMarkers,marker,position);
+      if (!neighbors.length) {
+        chooseCity(name);
+        return;
+      }
+      const group = [marker,...neighbors];
+      const max = mapView.getMaxZoom();
+      let zoom = mapView.getZoom() + 1;
+      while (zoom < max && group.some(place =>
+        nearbyMarkers(group,place,item => mapView.project(coordinate(item),zoom)).length)) zoom++;
+      const center = L.latLngBounds(group.map(coordinate)).getCenter();
+      mapView.setView(center,Math.min(zoom,max),{animate:false});
+    });
     const element = layer.getElement();
     element.setAttribute("tabindex","0");
     element.setAttribute("role","button");
@@ -471,7 +540,7 @@ function renderMap() {
         chooseCity(name);
       }
     });
-    return {name,layer};
+    return marker;
   });
   updateMarkers();
 }
@@ -516,6 +585,7 @@ function setupEvents() {
     writeExplore();
   },0));
   $("#filters").addEventListener("submit",event => event.preventDefault());
+  $("#reset-map").addEventListener("click",() => resetMapView?.());
   $("#clear-city").addEventListener("click",() => {
     field("city").value = "";
     writeExplore();
