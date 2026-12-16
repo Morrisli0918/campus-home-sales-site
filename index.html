@@ -69,7 +69,9 @@
             <div class="actions"><button type="reset">Reset filters</button><button id="share" class="primary" type="button">Copy view link</button><span id="share-status" role="status"></span></div>
           </form>
         </div>
+        <div id="applied" class="applied" role="group" aria-label="Applied filters" hidden></div>
         <dl id="metrics" class="metrics" aria-live="polite"></dl>
+        <p id="sample-note" class="sample-note" role="status" hidden></p>
         <div id="explore-prices" class="panel" aria-live="polite"></div>
         <div class="panel map-panel">
           <h3>Sales locations</h3>
@@ -83,15 +85,16 @@
         </div>
         <div class="panel">
           <h3>Compare two cities</h3>
-          <p class="muted">The comparison uses the current year, bedrooms, price, basement, and distance settings.</p>
+          <p class="muted">The cards use every current filter except City. The trend also leaves out the Year filter, so it always shows each complete quarter in the data.</p>
           <div id="compare-controls" class="controls">
             <label>First city <select id="compare-first"></select></label>
             <label>Second city <select id="compare-second"></select></label>
           </div>
           <div id="compare" class="comparison" aria-live="polite"></div>
+          <div id="compare-trend"></div>
         </div>
         <div class="panel" id="results">
-          <h3>Results by city</h3>
+          <div class="results-head"><h3>Results by city</h3><button id="download" type="button">Download filtered CSV</button></div>
           <p id="results-status" class="muted" aria-live="polite"></p>
           <div id="results-table"></div>
         </div>
@@ -124,6 +127,8 @@
             <li>Days on market run from list date to contract date. Both dates are required, and a same-day contract contributes zero days. Sale dates determine year and month.</li>
             <li>Unknown basement status is separate from “No.” Missing sale dates cannot contribute to a specific year or month. Missing numbers do not enter a median or its calculation count.</li>
             <li>Q6 uses positive annual taxes strictly below 10% of the sale price. It divides the sum of these taxes by the sum of the prices for those same sales.</li>
+            <li>Explore compares a selected city with all cities under the same filters. Year-over-year changes appear only for 2025, because recorded sales begin in late March 2023 and end in March 2026. Quarterly trends leave out the incomplete quarters at both ends.</li>
+            <li>The filtered CSV contains the original source rows that match the Explore settings, including the price scope.</li>
             <li>Map markers use each city’s median sale latitude and longitude. Campus distance is measured in straight-line miles.</li>
           </ul>
           <p><cite>College-town home sales dataset, version 1.0 (2026).</cite> University of Illinois-Deloitte Foundation Center for Business Emerging Technologies. Data collected March 2026. <a href="https://github.com/Morrisli0918/campus-home-sales-site/blob/main/docs/data_description_sheet.md">Data description sheet</a> · <a href="data/college_town_home_sales.csv">Source CSV</a></p>

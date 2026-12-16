@@ -287,3 +287,48 @@ select {appearance:none;padding-right:2.1rem;cursor:pointer;text-overflow:ellips
 }
 @media(prefers-reduced-motion:reduce) {*,*::before {animation:none!important;transition:none!important}}
 h1,h2,h3 {text-wrap:balance}
+
+/* Explore details */
+.applied {display:flex;flex-wrap:wrap;gap:.5rem;margin:1.1rem 0 .8rem}
+.chip {display:inline-flex;align-items:center;gap:.5rem;padding:.3rem .85rem;border-radius:2rem;background:var(--panel);font-size:var(--text-label);font-weight:600}
+.chip svg {width:.75rem;height:.75rem;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round}
+.clear-all {background:transparent;border-color:transparent;color:var(--brand);text-decoration:underline;text-underline-offset:.2em}
+.metrics dd.note {font-size:var(--text-label);font-weight:500;line-height:1.45;color:var(--muted)}
+.sample-note {margin:.7rem 0 0;padding:.55rem .9rem;border:1px solid var(--accent);border-radius:var(--radius-m);font-weight:600;font-size:.94rem}
+.comparison .muted {display:block;margin:0}
+.compare-facts {list-style:none;margin:.6rem 0 0;padding:.6rem 0 0;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:.2rem 1.4rem;font-size:.94rem}
+.trend {margin-top:1.5rem}
+.trend-grid {display:grid;grid-template-columns:max-content minmax(0,1fr) 7rem;gap:.5rem .6rem;padding-top:.6rem}
+.trend-grid .hist-y,.trend-track,.trend-ends {height:13rem}
+.trend-track {position:relative;background:repeating-linear-gradient(to top,transparent 0 calc(25% - 1px),var(--grid) calc(25% - 1px) 25%)}
+.trend-track svg {display:block;width:100%;height:100%;overflow:visible}
+.trend-track polyline {fill:none;stroke-width:2.5;vector-effect:non-scaling-stroke;stroke:var(--brand)}
+.trend-track polyline.second {stroke:var(--alt)}
+.trend-point {position:absolute;width:.75rem;height:.75rem;border-radius:50%;border:2px solid var(--panel);background:var(--brand);transform:translate(-50%,-50%)}
+.trend-point.second {background:var(--alt);border-radius:.15rem}
+.trend-ends {position:relative;font-weight:700;font-size:var(--text-label);line-height:1.1}
+.trend-ends span {position:absolute;transform:translateY(-50%);color:var(--brand)}
+.trend-ends .second {color:var(--alt)}
+.trend-quarters {grid-column:2;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);text-align:center;font-size:.75rem;color:var(--muted);line-height:1.35}
+.trend-quarters b {display:block;font-weight:600}
+.results-head {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem}
+.results-head h3 {margin:0}
+table :is(td,thead th:not(:first-child)) {text-align:right;font-variant-numeric:tabular-nums}
+.price-bar {display:block;height:.3rem;margin-top:.25rem;border-radius:.2rem;background:var(--soft)}
+.price-bar i {display:block;height:100%;margin-left:auto;border-radius:inherit;background:var(--bar)}
+#results-table td {vertical-align:top}
+#results-table tbody th {vertical-align:top}
+@media(max-width:650px) {
+  td,th {font-size:.82rem;padding:.4rem .22rem}
+  .trend-grid {grid-template-columns:max-content minmax(0,1fr) 4.9rem;gap:.5rem .35rem}
+  .trend-grid .hist-y {font-size:.69rem}
+  .trend-ends {font-size:.78rem}
+  .trend-ends span {overflow-wrap:anywhere}
+  .trend-quarters {font-size:.69rem}
+}
+thead th,thead button {overflow-wrap:normal}
+@media(max-width:650px) {
+  .chart-row {column-gap:.5rem}
+  #results-table thead button {font-size:.78rem;gap:.12rem}
+  #results-table .sort-icon {width:.7rem}
+}
