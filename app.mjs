@@ -403,6 +403,7 @@ function renderMap() {
   $("#map").replaceChildren();
   const L = window.L;
   mapView = L.map("map",{ scrollWheelZoom:false });
+  mapView.fitBounds(L.latLngBounds(locations.map(place => [place.latitude,place.longitude])),{padding:[20,20],maxZoom:6});
   const points = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     maxZoom:12,
@@ -428,7 +429,6 @@ function renderMap() {
     });
     return {name,layer};
   });
-  mapView.fitBounds(L.latLngBounds(locations.map(place => [place.latitude,place.longitude])),{padding:[20,20],maxZoom:6});
   updateMarkers();
 }
 
