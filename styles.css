@@ -332,3 +332,5 @@ thead th,thead button {overflow-wrap:normal}
   #results-table thead button {font-size:.78rem;gap:.12rem}
   #results-table .sort-icon {width:.7rem}
 }
+.rank-grid {grid-template-rows:minmax(0,1fr)}
+.rank-grid svg {display:block;min-height:0}

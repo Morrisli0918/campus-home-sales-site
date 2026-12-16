@@ -42,3 +42,9 @@ Copy this outline for each entry:
 - **Asked:** “1. chat gpt claude 2. 針對這個問題你可以幫我回覆嗎？ 3. 我自己檢查了網站頁面以及功能，另外提供美化排版上得建議 4. 我偏好透過AI協作處理，因為能夠精準處理問題並且效率高，在debug上也能處理”
 - **Agent produced:** Claude rewrote P2 from these answers. The mistake described is the Reset filters problem recorded in the review.
 - **Checked or changed:** Removed the old statement that Codex built Part 1, because pull request #1 shows GitHub Copilot. Confirmed the length is between 150 and 300 words.
+
+## 2026-12-15: Fix the Q3 chart on wide screens
+
+- **Asked:** “可以請你以一位視覺設計師的身份來看，這個網站有什麼可以優化美化的地方嗎？”
+- **Agent produced:** Claude's full-page review showed the Q3 rank chart covering part of Q4 on desktop. The earlier layout checks had missed it because they tested sideways overflow and label overlap, not charts extending below their cards. Limited the chart row to its intended height.
+- **Checked or changed:** Added a check that no chart extends past its card and ran it from 320 to 1920 pixels in both themes.
